@@ -1,0 +1,30 @@
+# Exclude from agent indexing
+
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Git
+.git/
+
+# Runtime data
+data/
+*/data/
+logs/
+*.log
+
+# Environment files
+.env
+*.env
+
+# Backups
+*.backup*
+*backup-*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
