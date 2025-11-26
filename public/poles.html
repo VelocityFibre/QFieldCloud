@@ -1,532 +1,534 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Poles Sync Module - QFieldCloud</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poles Sync - Velocity Fibre</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
+    :root {
+      /* VF Brand Colors from design system */
+      --vf-primary-500: #3b82f6;
+      --vf-primary-600: #2563eb;
+      --vf-primary-700: #1d4ed8;
+      --vf-gray-50: #f9fafb;
+      --vf-gray-100: #f3f4f6;
+      --vf-gray-200: #e5e7eb;
+      --vf-gray-300: #d1d5db;
+      --vf-gray-600: #4b5563;
+      --vf-gray-700: #374151;
+      --vf-gray-800: #1f2937;
+      --vf-gray-900: #111827;
+      --vf-success: #10b981;
+      --vf-warning: #f59e0b;
+      --vf-error: #ef4444;
+      --vf-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --vf-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --vf-radius-lg: 0.5rem;
+      --vf-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    }
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-        }
+    body {
+      font-family: var(--vf-font-sans);
+      background: var(--vf-gray-50);
+      min-height: 100vh;
+      padding: 20px;
+    }
 
-        .card {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-            padding: 30px;
-            margin-bottom: 20px;
-        }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
 
-        header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
+    .header {
+      background: white;
+      border-radius: var(--vf-radius-lg);
+      box-shadow: var(--vf-shadow-md);
+      padding: 24px 32px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
 
-        h1 {
-            color: #333;
-            font-size: 2.5em;
-            margin-bottom: 10px;
-        }
+    .logo {
+      width: 48px;
+      height: 48px;
+    }
 
-        .subtitle {
-            color: #666;
-            font-size: 1.1em;
-        }
+    .header-content h1 {
+      color: var(--vf-gray-900);
+      font-size: 1.875rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
 
-        .status-bar {
-            display: flex;
-            justify-content: space-around;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-bottom: 30px;
-        }
+    .header-content p {
+      color: var(--vf-gray-600);
+      font-size: 0.875rem;
+    }
 
-        .status-item {
-            flex: 1;
-            min-width: 200px;
-            padding: 15px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 8px;
-            text-align: center;
-        }
+    .card {
+      background: white;
+      border-radius: var(--vf-radius-lg);
+      box-shadow: var(--vf-shadow-md);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
 
-        .status-value {
-            font-size: 2em;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
+    .card-title {
+      color: var(--vf-gray-900);
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--vf-gray-100);
+    }
 
-        .status-label {
-            font-size: 0.9em;
-            opacity: 0.9;
-        }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
 
-        .form-group {
-            margin-bottom: 25px;
-        }
+    .stat-card {
+      padding: 20px;
+      background: var(--vf-gray-50);
+      border: 1px solid var(--vf-gray-200);
+      border-radius: var(--vf-radius-lg);
+      text-align: center;
+    }
 
-        label {
-            display: block;
-            margin-bottom: 8px;
-            color: #333;
-            font-weight: 600;
-        }
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--vf-gray-900);
+      margin-bottom: 6px;
+    }
 
-        select, input {
-            width: 100%;
-            padding: 12px;
-            border: 2px solid #e0e0e0;
-            border-radius: 6px;
-            font-size: 1em;
-            transition: border-color 0.3s;
-        }
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--vf-gray-600);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
 
-        select:focus, input:focus {
-            outline: none;
-            border-color: #667eea;
-        }
+    .form-group {
+      margin-bottom: 20px;
+    }
 
-        .btn {
-            width: 100%;
-            padding: 15px;
-            border: none;
-            border-radius: 6px;
-            font-size: 1.1em;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
+    label {
+      display: block;
+      color: var(--vf-gray-700);
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
 
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--vf-gray-300);
+      border-radius: var(--vf-radius-lg);
+      font-size: 0.875rem;
+      color: var(--vf-gray-900);
+      background: white;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
 
-        .btn-primary:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
+    select:focus {
+      outline: none;
+      border-color: var(--vf-primary-500);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
 
-        .btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: var(--vf-radius-lg);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
 
-        .progress-container {
-            display: none;
-            margin-top: 20px;
-        }
+    .btn-primary {
+      background: var(--vf-primary-600);
+      color: white;
+    }
 
-        .progress-bar {
-            width: 100%;
-            height: 30px;
-            background: #e0e0e0;
-            border-radius: 15px;
-            overflow: hidden;
-            margin-bottom: 15px;
-        }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--vf-primary-700);
+      box-shadow: var(--vf-shadow-md);
+    }
 
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-            transition: width 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: 600;
-        }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
 
-        .log-container {
-            max-height: 400px;
-            overflow-y: auto;
-            background: #f5f5f5;
-            border-radius: 6px;
-            padding: 15px;
-            font-family: 'Courier New', monospace;
-            font-size: 0.9em;
-        }
+    .log-container {
+      background: var(--vf-gray-900);
+      border-radius: var(--vf-radius-lg);
+      padding: 16px;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      display: none;
+    }
 
-        .log-line {
-            padding: 3px 0;
-            color: #333;
-        }
+    .log-container.active {
+      display: block;
+    }
 
-        .log-success {
-            color: #00C853;
-        }
+    .log-line {
+      color: var(--vf-gray-300);
+      padding: 2px 0;
+    }
 
-        .log-error {
-            color: #D32F2F;
-        }
+    .log-success { color: var(--vf-success); }
+    .log-error { color: var(--vf-error); }
+    .log-warning { color: var(--vf-warning); }
 
-        .log-warning {
-            color: #FF6F00;
-        }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--vf-gray-200);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      display: none;
+    }
 
-        .legend {
-            display: flex;
-            justify-content: space-around;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-top: 20px;
-        }
+    .progress-bar.active {
+      display: block;
+    }
 
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+    .progress-fill {
+      height: 100%;
+      background: var(--vf-primary-600);
+      transition: width 0.3s;
+      animation: pulse 2s infinite;
+    }
 
-        .legend-color {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            border: 2px solid #333;
-        }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
 
-        .color-planted {
-            background: #00C853;
-        }
+    .layer-legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
 
-        .color-surveyed {
-            background: #2196F3;
-        }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: var(--vf-gray-50);
+      border-radius: var(--vf-radius-lg);
+      font-size: 0.8125rem;
+      color: var(--vf-gray-700);
+    }
 
-        .color-unknown {
-            background: #9E9E9E;
-        }
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
 
-        .info-box {
-            background: #E3F2FD;
-            border-left: 4px solid #2196F3;
-            padding: 15px;
-            border-radius: 6px;
-            margin-top: 20px;
-        }
+    .dot-planted { background: var(--vf-success); }
+    .dot-surveyed { background: var(--vf-primary-500); }
+    .dot-unknown { background: var(--vf-gray-400); }
 
-        .info-box h3 {
-            color: #1976D2;
-            margin-bottom: 10px;
-        }
+    .info-box {
+      background: #eff6ff;
+      border-left: 4px solid var(--vf-primary-500);
+      padding: 16px;
+      border-radius: var(--vf-radius-lg);
+      margin-top: 20px;
+    }
 
-        .info-box ul {
-            margin-left: 20px;
-            color: #333;
-        }
+    .info-box h3 {
+      color: var(--vf-primary-700);
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
 
-        .info-box li {
-            margin: 5px 0;
-        }
+    .info-box ul {
+      margin-left: 18px;
+      color: var(--vf-gray-700);
+      font-size: 0.8125rem;
+      line-height: 1.6;
+    }
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+    @media (max-width: 768px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
 
-        .spinner {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #667eea;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 20px auto;
-        }
-
-        @media (max-width: 768px) {
-            h1 {
-                font-size: 1.8em;
-            }
-
-            .status-item {
-                min-width: 100%;
-            }
-        }
-    </style>
+      .layer-legend {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <div class="card">
-            <header>
-                <h1>🏗️ Poles Sync Module</h1>
-                <p class="subtitle">Extract and sync poles from all Home projects to QFieldCloud</p>
-            </header>
-
-            <!-- Status Bar -->
-            <div class="status-bar">
-                <div class="status-item">
-                    <div class="status-value" id="homeProjectsCount">-</div>
-                    <div class="status-label">Home Projects</div>
-                </div>
-                <div class="status-item">
-                    <div class="status-value" id="totalPolesCount">-</div>
-                    <div class="status-label">Total Poles</div>
-                </div>
-                <div class="status-item">
-                    <div class="status-value" id="lastSyncTime">Never</div>
-                    <div class="status-label">Last Sync</div>
-                </div>
-            </div>
-
-            <!-- Sync Form -->
-            <form id="syncForm">
-                <div class="form-group">
-                    <label for="projectSelect">Destination Project</label>
-                    <select id="projectSelect" required>
-                        <option value="">Loading projects...</option>
-                    </select>
-                </div>
-
-                <button type="submit" class="btn btn-primary" id="syncButton">
-                    🚀 Start Poles Sync
-                </button>
-            </form>
-
-            <!-- Progress Container -->
-            <div class="progress-container" id="progressContainer">
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill">0%</div>
-                </div>
-                <div class="log-container" id="logContainer"></div>
-            </div>
-
-            <!-- Layer Legend -->
-            <div class="legend">
-                <div class="legend-item">
-                    <div class="legend-color color-planted"></div>
-                    <span>🟢 Planted Poles (~630)</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color color-surveyed"></div>
-                    <span>🔵 Surveyed Poles (~125)</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-color color-unknown"></div>
-                    <span>⚪ Unknown Status (~4,500)</span>
-                </div>
-            </div>
-
-            <!-- Info Box -->
-            <div class="info-box">
-                <h3>ℹ️ How It Works</h3>
-                <ul>
-                    <li>Extracts all poles from Home projects in the database</li>
-                    <li>Consolidates duplicates within 5m GPS tolerance</li>
-                    <li>Categorizes poles by status (Planted, Surveyed, Unknown)</li>
-                    <li>Uploads three colored layers to your selected project</li>
-                    <li>Auto-configures layer styling for immediate use</li>
-                </ul>
-            </div>
-        </div>
+  <div class="container">
+    <div class="header">
+      <svg class="logo" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="vf-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#5B8DEF;stop-opacity:1" />
+            <stop offset="60%" style="stop-color:#E94F8A;stop-opacity:1" />
+            <stop offset="100%" style="stop-color:#E94F8A;stop-opacity:1" />
+          </linearGradient>
+        </defs>
+        <path d="M 40 50 L 85 150 Q 100 170 115 150 L 160 50 L 135 50 L 105 125 Q 100 135 95 125 L 65 50 Z" fill="url(#vf-gradient)" opacity="0.95"/>
+        <circle cx="140" cy="45" r="15" fill="url(#vf-gradient)" opacity="0.9"/>
+        <path d="M 100 135 Q 120 130 140 45" stroke="url(#vf-gradient)" stroke-width="2" fill="none" opacity="0.4"/>
+      </svg>
+      <div class="header-content">
+        <h1>Poles Sync</h1>
+        <p>Extract and synchronize poles from Home projects - Velocity Fibre</p>
+      </div>
     </div>
 
-    <script>
-        // State
-        let isRunning = false;
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="homeProjectsCount">-</div>
+        <div class="stat-label">Home Projects</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalPolesCount">-</div>
+        <div class="stat-label">Total Poles</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="lastSyncTime">Never</div>
+        <div class="stat-label">Last Sync</div>
+      </div>
+    </div>
 
-        // API Configuration
-        const API_BASE = '/api/poles';
+    <div class="card">
+      <h2 class="card-title">Configuration</h2>
 
-        // Load projects on page load
-        document.addEventListener('DOMContentLoaded', () => {
-            loadProjects();
-            loadHomeProjectsCount();
-            loadStats();
+      <form id="syncForm">
+        <div class="form-group">
+          <label for="projectSelect">Destination Project</label>
+          <select id="projectSelect" required>
+            <option value="">Loading projects...</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="syncButton">
+          Start Poles Sync
+        </button>
+      </form>
+
+      <div class="layer-legend">
+        <div class="legend-item">
+          <div class="legend-dot dot-planted"></div>
+          <span>Planted Poles</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot dot-surveyed"></div>
+          <span>Surveyed Poles</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot dot-unknown"></div>
+          <span>Unknown Status</span>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <h3>How It Works</h3>
+        <ul>
+          <li>Extracts all poles from Home projects in the database</li>
+          <li>Consolidates duplicates within 5m GPS tolerance</li>
+          <li>Categorizes poles by status (Planted, Surveyed, Unknown)</li>
+          <li>Uploads three colored layers to your selected project</li>
+          <li>Auto-configures layer styling for immediate use</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Sync Output</h2>
+      <div class="progress-bar" id="progressBar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+      </div>
+      <div class="log-container" id="logContainer">
+        <div class="log-line">Ready to start poles sync...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '/api/poles';
+    let isRunning = false;
+
+    // Load data on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProjects();
+      loadHomeProjectsCount();
+      loadStats();
+    });
+
+    async function loadProjects() {
+      try {
+        const response = await fetch(`${API_BASE}/projects`);
+        const data = await response.json();
+
+        const select = document.getElementById('projectSelect');
+        select.innerHTML = '<option value="">-- Select a project --</option>';
+
+        data.projects.forEach(project => {
+          const option = document.createElement('option');
+          option.value = project.id;
+          option.textContent = project.name;
+          select.appendChild(option);
+        });
+      } catch (error) {
+        console.error('Error loading projects:', error);
+        addLog('Error loading projects', 'error');
+      }
+    }
+
+    async function loadHomeProjectsCount() {
+      try {
+        const response = await fetch(`${API_BASE}/home-projects-count`);
+        const data = await response.json();
+        document.getElementById('homeProjectsCount').textContent = data.count || '0';
+      } catch (error) {
+        console.error('Error loading home projects count:', error);
+      }
+    }
+
+    async function loadStats() {
+      try {
+        const response = await fetch(`${API_BASE}/stats`);
+        const data = await response.json();
+
+        if (data.stats) {
+          document.getElementById('totalPolesCount').textContent =
+            data.stats.output_poles || data.stats.input_poles || '-';
+
+          if (data.stats.consolidation_date) {
+            const date = new Date(data.stats.consolidation_date);
+            document.getElementById('lastSyncTime').textContent =
+              date.toLocaleString();
+          }
+        }
+      } catch (error) {
+        // Stats endpoint may not exist yet - silent fail
+      }
+    }
+
+    document.getElementById('syncForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (isRunning) {
+        alert('Sync already in progress');
+        return;
+      }
+
+      const projectId = document.getElementById('projectSelect').value;
+
+      if (!projectId) {
+        alert('Please select a destination project');
+        return;
+      }
+
+      startSync(projectId);
+    });
+
+    async function startSync(projectId) {
+      isRunning = true;
+
+      document.getElementById('syncButton').disabled = true;
+      document.getElementById('syncButton').textContent = 'Sync in Progress...';
+      document.getElementById('logContainer').classList.add('active');
+      document.getElementById('progressBar').classList.add('active');
+      document.getElementById('logContainer').innerHTML = '';
+
+      addLog('Starting poles sync...');
+      addLog(`Destination project: ${projectId}`);
+
+      try {
+        const response = await fetch(`${API_BASE}/sync`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ projectId })
         });
 
-        // Load projects for dropdown
-        async function loadProjects() {
-            try {
-                const response = await fetch(`${API_BASE}/projects`);
-                const data = await response.json();
-
-                const select = document.getElementById('projectSelect');
-                select.innerHTML = '<option value="">-- Select a project --</option>';
-
-                data.projects.forEach(project => {
-                    const option = document.createElement('option');
-                    option.value = project.id;
-                    option.textContent = project.name;
-                    select.appendChild(option);
-                });
-            } catch (error) {
-                console.error('Error loading projects:', error);
-                addLog('❌ Error loading projects', 'error');
-            }
+        if (!response.ok) {
+          throw new Error('Sync request failed');
         }
 
-        // Load Home projects count
-        async function loadHomeProjectsCount() {
-            try {
-                const response = await fetch(`${API_BASE}/home-projects-count`);
-                const data = await response.json();
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
 
-                document.getElementById('homeProjectsCount').textContent = data.count || '-';
-            } catch (error) {
-                console.error('Error loading home projects count:', error);
-            }
-        }
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
 
-        // Load extraction statistics
-        async function loadStats() {
-            try {
-                const response = await fetch(`${API_BASE}/stats`);
-                const data = await response.json();
+          const chunk = decoder.decode(value);
+          const lines = chunk.split('\n');
 
-                if (data.stats) {
-                    document.getElementById('totalPolesCount').textContent =
-                        data.stats.output_poles || data.stats.input_poles || '-';
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.substring(6));
 
-                    if (data.stats.consolidation_date) {
-                        const date = new Date(data.stats.consolidation_date);
-                        document.getElementById('lastSyncTime').textContent =
-                            date.toLocaleString();
-                    }
+                if (data.message) {
+                  const type = data.message.includes('✅') || data.message.includes('complete') ? 'success' :
+                              data.message.includes('❌') || data.message.includes('error') ? 'error' :
+                              data.message.includes('⚠') ? 'warning' : '';
+                  addLog(data.message, type);
                 }
-            } catch (error) {
-                console.error('Error loading stats:', error);
+              } catch (e) {
+                // Ignore parse errors
+              }
             }
+          }
         }
 
-        // Handle form submission
-        document.getElementById('syncForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
+        document.getElementById('progressFill').style.width = '100%';
+        addLog('Sync completed successfully', 'success');
+        loadStats(); // Refresh stats
 
-            if (isRunning) {
-                alert('Sync already in progress!');
-                return;
-            }
+      } catch (error) {
+        addLog(`Error: ${error.message}`, 'error');
+      } finally {
+        document.getElementById('syncButton').disabled = false;
+        document.getElementById('syncButton').textContent = 'Start Poles Sync';
+        isRunning = false;
+      }
+    }
 
-            const projectId = document.getElementById('projectSelect').value;
-
-            if (!projectId) {
-                alert('Please select a destination project');
-                return;
-            }
-
-            // Start sync
-            startSync(projectId);
-        });
-
-        async function startSync(projectId) {
-            isRunning = true;
-
-            // Update UI
-            document.getElementById('syncButton').disabled = true;
-            document.getElementById('syncButton').textContent = '⏳ Sync in Progress...';
-            document.getElementById('progressContainer').style.display = 'block';
-            document.getElementById('logContainer').innerHTML = '';
-
-            // Simulate progress (since we can't track real progress easily)
-            simulateProgress();
-
-            try {
-                const response = await fetch(`${API_BASE}/sync`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ projectId })
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    addLog('✅ Sync started successfully', 'success');
-                    addLog('📥 Extracting poles from Home projects...', 'info');
-
-                    // Poll for completion (simplified - in production would use WebSockets)
-                    pollSyncStatus();
-                } else {
-                    throw new Error(data.error || 'Sync failed');
-                }
-            } catch (error) {
-                console.error('Error starting sync:', error);
-                addLog('❌ Error: ' + error.message, 'error');
-                resetUI();
-            }
-        }
-
-        function simulateProgress() {
-            const stages = [
-                { percent: 0, message: '🚀 Starting poles sync...' },
-                { percent: 20, message: '📥 Extracting poles from Home projects...' },
-                { percent: 40, message: '🔄 Consolidating and merging duplicates...' },
-                { percent: 60, message: '📊 Creating categorized layers...' },
-                { percent: 80, message: '📤 Uploading to QFieldCloud...' },
-                { percent: 100, message: '✅ Sync complete!' }
-            ];
-
-            let currentStage = 0;
-
-            const interval = setInterval(() => {
-                if (currentStage >= stages.length) {
-                    clearInterval(interval);
-                    return;
-                }
-
-                const stage = stages[currentStage];
-                updateProgress(stage.percent, stage.message);
-                addLog(stage.message, stage.percent === 100 ? 'success' : 'info');
-
-                currentStage++;
-            }, 3000);
-        }
-
-        function pollSyncStatus() {
-            // Simplified polling - in production would check actual process status
-            setTimeout(() => {
-                addLog('🔄 Consolidating poles...', 'info');
-            }, 5000);
-
-            setTimeout(() => {
-                addLog('📤 Uploading layers...', 'info');
-            }, 10000);
-
-            setTimeout(() => {
-                addLog('✅ Sync completed successfully!', 'success');
-                addLog('🎉 Three pole layers have been added to your project', 'success');
-                resetUI();
-                loadStats();
-            }, 15000);
-        }
-
-        function updateProgress(percent, message) {
-            const progressFill = document.getElementById('progressFill');
-            progressFill.style.width = percent + '%';
-            progressFill.textContent = percent + '%';
-        }
-
-        function addLog(message, type = 'info') {
-            const logContainer = document.getElementById('logContainer');
-            const logLine = document.createElement('div');
-            logLine.className = `log-line log-${type}`;
-            logLine.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
-            logContainer.appendChild(logLine);
-            logContainer.scrollTop = logContainer.scrollHeight;
-        }
-
-        function resetUI() {
-            isRunning = false;
-            document.getElementById('syncButton').disabled = false;
-            document.getElementById('syncButton').textContent = '🚀 Start Poles Sync';
-        }
-    </script>
+    function addLog(message, type = '') {
+      const container = document.getElementById('logContainer');
+      const line = document.createElement('div');
+      line.className = `log-line${type ? ' log-' + type : ''}`;
+      line.textContent = message;
+      container.appendChild(line);
+      container.scrollTop = container.scrollHeight;
+    }
+  </script>
 </body>
 </html>
