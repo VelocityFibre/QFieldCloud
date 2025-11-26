@@ -290,6 +290,18 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
 
 ## Troubleshooting
 
+> **📋 NEW (2025-11-26): Error Log Available!**
+> **ALWAYS check `docs/ERROR_LOG.md` first** when encountering errors - it contains historical issues with complete solutions, diagnostic steps, and quick lookup indexes.
+>
+> **Error Log Features:**
+> - Cross-reference index (by symptom, component, error code)
+> - Step-by-step diagnostic procedures
+> - Exact commands for fixes
+> - Prevention guidelines
+> - Error statistics
+>
+> **Example:** If you see "401 authentication failed" errors, check ERR-001 in the error log for the complete solution.
+
 ### QFieldCloud Issues
 
 **Layers not displaying in QField app:**
@@ -381,6 +393,7 @@ docker compose restart nginx
 ### Documentation
 - `README.md` - Main QFieldCloud deployment info
 - `QUICK_REFERENCE.md` - Database queries and connection commands
+- **`docs/ERROR_LOG.md`** - **Historical errors with fixes (CHECK THIS FIRST when troubleshooting!)**
 - `DEPLOYMENT_SUMMARY.md` - Sync modules overview
 - `OES_SYNC_MODULE_README.md` - Complete OES sync documentation
 - `POLES_MODULE_SPECIFICATION.md` - Poles sync requirements
