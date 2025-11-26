@@ -11,11 +11,13 @@ This is a **self-hosted QFieldCloud deployment** on Hostinger VPS with custom sy
 - **QFieldCloud Server**: Docker-based deployment for mobile GIS data collection
 - **OES Sync Module**: Web UI for syncing OES (Optical Equipment Schedule) reports with field connections
 - **Poles Sync Module**: Web UI for extracting and consolidating pole data from multiple projects
+- **Marketing Sync Module**: Web UI for syncing marketing activations from FibreFlow database ⚠️ (Partially working - layer visibility issue)
 
 **Production URLs:**
 - QFieldCloud: https://qfield.fibreflow.app (Custom Domain) or https://srv1083126.hstgr.cloud
 - OES Sync UI: http://72.61.166.168:3000
-- Poles Sync UI: http://72.61.166.168:3001
+- Poles Sync UI: http://72.61.166.168:3000/poles
+- Marketing Sync UI: http://72.61.166.168:3000/marketing ⚠️ (Layer visibility issue - see docs/sessions/2025-11-26_Marketing_Sync_Implementation.md)
 
 ---
 
@@ -33,15 +35,20 @@ VPS: srv1083126.hstgr.cloud (72.61.166.168)
 │   ├── worker_wrapper (2 replicas) - Background jobs
 │   └── memcached, smtp4dev, ofelia
 │
-├── OES Sync Module (PM2 - port 3000)
-│   ├── Node.js Express server
-│   ├── Python extraction scripts
-│   └── Data directory: /root/oes_sync/
+├── Integrated Sync Server (PM2 - port 3000) - qfield-sync
+│   ├── Node.js Express server (integrated-server.js)
+│   ├── OES Sync Module (/)
+│   │   ├── Python extraction scripts
+│   │   └── Data directory: /root/oes_sync/
+│   ├── Poles Sync Module (/poles)
+│   │   ├── Python extraction/consolidation scripts
+│   │   └── Data directory: /root/poles-sync-ui/data/
+│   └── Marketing Sync Module (/marketing) ⚠️ INCOMPLETE
+│       ├── Python extraction/upload scripts
+│       └── Data directory: /root/marketing_sync/data/
 │
-└── Poles Sync Module (PM2 - port 3001)
-    ├── Node.js Express server
-    ├── Python extraction/consolidation scripts
-    └── Data directory: /home/louisdup/VF/vps/hostinger/qfield/poles-sync-ui/data/
+⚠️ KNOWN ISSUE (Marketing): Layer uploads successfully but appears greyed out in QField app
+   See: docs/sessions/2025-11-26_Marketing_Sync_Implementation.md
 ```
 
 ### Databases
@@ -62,10 +69,19 @@ VPS: srv1083126.hstgr.cloud (72.61.166.168)
 - Password: `npg_ZmS1lhvnx9HW`
 - Used by: Poles extraction scripts to query QFieldCloud project data
 
+**FibreFlow Neon Database (for Marketing sync):**
+- Host: ep-dry-night-a9qyh4sj-pooler.gwc.azure.neon.tech
+- Port: 5432
+- Database: `neondb`
+- User: `neondb_owner`
+- Password: `npg_aRNLhZc1G2CD`
+- Tables: `marketing_activations`, `onemap_properties`
+
 ### File Storage
 - **QFieldCloud files**: MinIO (S3-compatible) at `http://72.61.166.168:8010`
 - **OES sync data**: `/root/oes_sync/data/`
-- **Poles sync data**: `/home/louisdup/VF/vps/hostinger/qfield/poles-sync-ui/data/`
+- **Poles sync data**: `/root/poles-sync-ui/data/`
+- **Marketing sync data**: `/root/marketing_sync/data/`
 
 ---
 
