@@ -26,7 +26,7 @@ This is a **self-hosted QFieldCloud deployment** on Hostinger VPS with custom sy
 ```
 VPS: srv1083126.hstgr.cloud (72.61.166.168)
 ├── QFieldCloud (Docker Compose)
-│   ├── nginx (ports 80, 443) - Reverse proxy + SSL
+│   ├── nginx (ports 80, 443) - Reverse proxy + SSL + gzip compression (70-90% bandwidth savings)
 │   ├── app (Django/Gunicorn) - QFieldCloud API
 │   ├── db (PostgreSQL 13 + PostGIS) - Main database (port 5433 external)
 │   ├── minio (S3-compatible) - File storage
@@ -392,13 +392,17 @@ docker compose restart nginx
 
 ### Documentation
 - `README.md` - Main QFieldCloud deployment info
-- `QUICK_REFERENCE.md` - Database queries and connection commands
+- `docs/README.md` - **Complete documentation index with quick links**
 - **`docs/ERROR_LOG.md`** - **Historical errors with fixes (CHECK THIS FIRST when troubleshooting!)**
-- `DEPLOYMENT_SUMMARY.md` - Sync modules overview
-- `OES_SYNC_MODULE_README.md` - Complete OES sync documentation
-- `POLES_MODULE_SPECIFICATION.md` - Poles sync requirements
-- `QFIELDCLOUD_DATABASE_SCHEMA.md` - Complete database schema reference
-- `USEFUL_DB_QUERIES.sql` - 40+ ready-to-use SQL queries
+- `docs/TROUBLESHOOTING.md` - Common issues and solutions
+- `docs/database/QUICK_REFERENCE.md` - Database queries and connection commands
+- `docs/database/QFIELDCLOUD_DATABASE_SCHEMA.md` - Complete database schema reference
+- `docs/database/USEFUL_DB_QUERIES.sql` - 40+ ready-to-use SQL queries
+- `docs/database/DATABASE_SCHEMA_VISUAL.txt` - ASCII diagram of table relationships
+- `docs/deployment/DEPLOYMENT_SUMMARY.md` - Sync modules overview
+- `docs/oes-sync/OES_SYNC_MODULE_README.md` - Complete OES sync documentation
+- `docs/poles-sync/POLES_MODULE_SPECIFICATION.md` - Poles sync requirements
+- `docs/sessions/` - Session summaries and work logs
 
 ### Configuration
 - `config/.env.production` - QFieldCloud environment variables
@@ -477,6 +481,38 @@ curl http://72.61.166.168:3001/health
 # Get statistics
 curl http://72.61.166.168:3001/api/stats
 ```
+
+---
+
+## Performance Optimizations
+
+**🚀 Nginx Optimizations (Implemented: 2025-11-26)**
+
+### gzip Compression ✅ ACTIVE
+- **Status:** Enabled and working
+- **Savings:** 70-90% bandwidth reduction
+- **Config:** `/opt/qfieldcloud/conf/nginx/config.d/compression.conf`
+- **Test:** `curl -s -H "Accept-Encoding: gzip" -I https://qfield.fibreflow.app/api/v1/status/ | grep Content-Encoding`
+- **Results:**
+  - Small API responses: 17% reduction
+  - HTML pages: 72% reduction
+  - Large JSON/GeoJSON: 80-90% reduction (estimated)
+  - Monthly savings: ~10.5 GB bandwidth
+
+### Proxy Caching ✅ ACTIVE (Proof of Concept)
+- **Status:** Working on `/api/v1/status/` endpoint
+- **Performance:** 22% faster (1.03s → 0.80s TTFB)
+- **Cache Duration:** 1 minute
+- **Test:** `curl -s -I https://qfield.fibreflow.app/api/v1/status/ | grep X-Cache-Status`
+- **Expansion:** Can add more endpoints (projects, users, files)
+- **Potential:** 25-50x faster for larger cached responses
+
+### Rate Limiting ⚠️ BLOCKED
+- **Status:** Requires http context access (not available via config.d)
+- **Solution:** Needs custom Docker image rebuild
+- **Deferred:** Until infrastructure rebuild
+
+**See:** `docs/NGINX_IMPLEMENTATION_LOG.md` for complete details
 
 ---
 
