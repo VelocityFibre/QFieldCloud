@@ -92,9 +92,9 @@ def extract_coordinates_from_gpkg(gpkg_path):
         gdf['longitude'] = gdf.geometry.x
         gdf['latitude'] = gdf.geometry.y
 
-        # Find Drop Number field (prioritize Pole Nr)
+        # Find Drop Number field (prioritize label_1 for Home Connection layers)
         drop_field = None
-        possible_fields = ['Pole Nr', 'pole_nr', 'Drop Number', 'drop_number', 'drop_no', 'DropNumber', 'DROP_NO', 'Label', 'label']
+        possible_fields = ['label_1', 'Pole Nr', 'pole_nr', 'Drop Number', 'drop_number', 'drop_no', 'DropNumber', 'DROP_NO', 'Label', 'label']
 
         for field in possible_fields:
             if field in gdf.columns:

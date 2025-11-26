@@ -122,12 +122,19 @@ def match_connections(oes_df, home_df):
         how='inner'
     )
 
+    # Find unmatched OES connections
+    unmatched_oes_df = oes_df[~oes_df['Drop Number'].isin(matched_df['Drop Number'])].copy()
+
+    # Calculate match rate
+    match_rate = (len(matched_df) / len(oes_df) * 100) if len(oes_df) > 0 else 0
+
     # Stats
     print(f"\n📊 Matching Results:")
     print(f"   OES Report connections: {len(oes_df)}")
     print(f"   Home Connections total: {len(home_df)}")
     print(f"   Matched connections: {len(matched_df)}")
-    print(f"   Unmatched (OES only): {len(oes_df) - len(matched_df)}")
+    print(f"   Match rate: {match_rate:.1f}%")
+    print(f"   Unmatched (OES only): {len(unmatched_oes_df)}")
     print(f"   Unmatched (Home only): {len(home_df) - len(matched_df)}")
 
     # Check for duplicates
@@ -135,10 +142,10 @@ def match_connections(oes_df, home_df):
     if duplicates > 0:
         print(f"   ⚠️  Duplicate Drop Numbers: {duplicates}")
 
-    return matched_df
+    return matched_df, unmatched_oes_df, match_rate
 
 
-def save_matched_connections(matched_df, oes_report_name):
+def save_matched_connections(matched_df, oes_report_name, match_rate):
     """Save matched connections to CSV"""
     # Generate output filename with timestamp
     timestamp = datetime.now().strftime('%Y-%m-%d_%H%M%S')
@@ -164,6 +171,7 @@ def save_matched_connections(matched_df, oes_report_name):
     print(f"   Output file: {output_file}")
     print(f"   Latest file: {latest_file}")
     print(f"   Total rows: {len(output_df)}")
+    print(f"   Match rate: {match_rate:.1f}%")
     print(f"   Columns: Drop Number, Latitude, Longitude")
 
     # Show sample
@@ -176,12 +184,55 @@ def save_matched_connections(matched_df, oes_report_name):
         f.write(f"OES Sync Automation - Matched Connections\n")
         f.write(f"{'=' * 60}\n\n")
         f.write(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-        f.write(f"OES Report: {oes_report_name}\n\n")
+        f.write(f"OES Report: {oes_report_name}\n")
+        f.write(f"Match Rate: {match_rate:.1f}%\n\n")
         f.write(f"Statistics:\n")
         f.write(f"  - Matched connections: {len(output_df)}\n")
         f.write(f"  - Output file: {output_file.name}\n")
 
     print(f"   Metadata: {metadata_file}")
+
+    return output_file
+
+
+def save_unmatched_connections(unmatched_df, oes_report_name):
+    """Save unmatched OES connections to review file"""
+    if unmatched_df.empty:
+        print("\n✅ All OES connections matched! No review file needed.")
+        return None
+
+    # Generate output filename with timestamp
+    timestamp = datetime.now().strftime('%Y-%m-%d_%H%M%S')
+    output_file = OUTPUT_DIR / f'unmatched_oes_{timestamp}.csv'
+
+    # Also save as 'latest'
+    latest_file = OUTPUT_DIR / 'unmatched_oes_latest.csv'
+
+    # Sort by Drop Number
+    unmatched_df = unmatched_df.sort_values('Drop Number')
+
+    # Save files
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    unmatched_df.to_csv(output_file, index=False)
+    unmatched_df.to_csv(latest_file, index=False)
+
+    print("\n" + "=" * 70)
+    print("📋 Unmatched OES Connections Saved (Review Required)")
+    print("=" * 70)
+    print(f"   Output file: {output_file}")
+    print(f"   Latest file: {latest_file}")
+    print(f"   Total unmatched: {len(unmatched_df)}")
+    print(f"   Columns: {', '.join(unmatched_df.columns)}")
+
+    # Show sample
+    print(f"\n📋 Sample unmatched connections:")
+    print(unmatched_df.head(10).to_string(index=False))
+
+    print(f"\n💡 Action required:")
+    print(f"   - Review {output_file.name}")
+    print(f"   - Check for typos in Drop Numbers")
+    print(f"   - Add missing connections to QField projects")
+    print(f"   - Re-run sync after corrections")
 
     return output_file
 
@@ -214,19 +265,24 @@ def main():
         sys.exit(1)
 
     # Match connections
-    matched_df = match_connections(oes_df, home_df)
+    matched_df, unmatched_oes_df, match_rate = match_connections(oes_df, home_df)
 
     if matched_df.empty:
         print("\n❌ No matches found!")
         print("   Check that Drop Numbers in both files use the same format")
         sys.exit(1)
 
-    # Save results
-    output_file = save_matched_connections(matched_df, oes_file.name)
+    # Save matched results
+    output_file = save_matched_connections(matched_df, oes_file.name, match_rate)
+
+    # Save unmatched OES connections for review
+    unmatched_file = save_unmatched_connections(unmatched_oes_df, oes_file.name)
 
     print("\n✅ Matching complete!")
     print(f"\n💡 Next steps:")
-    print(f"   - Review output: {output_file}")
+    print(f"   - Review matched output: {output_file}")
+    if unmatched_file:
+        print(f"   - Review unmatched connections: {unmatched_file}")
     print(f"   - Use for automation workflow")
 
     return output_file

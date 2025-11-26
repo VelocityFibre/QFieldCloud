@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OES Sync - Velocity Fibre</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      /* VF Brand Colors from design system */
+      --vf-primary-500: #3b82f6;
+      --vf-primary-600: #2563eb;
+      --vf-primary-700: #1d4ed8;
+      --vf-gray-50: #f9fafb;
+      --vf-gray-100: #f3f4f6;
+      --vf-gray-200: #e5e7eb;
+      --vf-gray-300: #d1d5db;
+      --vf-gray-600: #4b5563;
+      --vf-gray-700: #374151;
+      --vf-gray-800: #1f2937;
+      --vf-gray-900: #111827;
+      --vf-success: #10b981;
+      --vf-warning: #f59e0b;
+      --vf-error: #ef4444;
+      --vf-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      --vf-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --vf-radius-lg: 0.5rem;
+      --vf-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    }
+
+    body {
+      font-family: var(--vf-font-sans);
+      background: var(--vf-gray-50);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: white;
+      border-radius: var(--vf-radius-lg);
+      box-shadow: var(--vf-shadow-md);
+      padding: 24px 32px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .logo {
+      width: 48px;
+      height: 48px;
+    }
+
+    .header-content h1 {
+      color: var(--vf-gray-900);
+      font-size: 1.875rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .header-content p {
+      color: var(--vf-gray-600);
+      font-size: 0.875rem;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 24px;
+    }
+
+    .card {
+      background: white;
+      border-radius: var(--vf-radius-lg);
+      box-shadow: var(--vf-shadow-md);
+      padding: 24px;
+    }
+
+    .card-title {
+      color: var(--vf-gray-900);
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--vf-gray-100);
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      color: var(--vf-gray-700);
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    select, input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--vf-gray-300);
+      border-radius: var(--vf-radius-lg);
+      font-size: 0.875rem;
+      color: var(--vf-gray-900);
+      background: white;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    select:focus, input[type="file"]:focus {
+      outline: none;
+      border-color: var(--vf-primary-500);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: var(--vf-radius-lg);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--vf-primary-600);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--vf-primary-700);
+      box-shadow: var(--vf-shadow-md);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      padding: 16px;
+      background: var(--vf-gray-50);
+      border: 1px solid var(--vf-gray-200);
+      border-radius: var(--vf-radius-lg);
+    }
+
+    .stat-value {
+      font-size: 1.875rem;
+      font-weight: 700;
+      color: var(--vf-gray-900);
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--vf-gray-600);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .log-container {
+      background: var(--vf-gray-900);
+      border-radius: var(--vf-radius-lg);
+      padding: 16px;
+      max-height: 500px;
+      overflow-y: auto;
+      font-family: 'Monaco', 'Courier New', monospace;
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .log-container.active {
+      display: block;
+    }
+
+    .log-line {
+      color: var(--vf-gray-300);
+      padding: 2px 0;
+    }
+
+    .log-success { color: var(--vf-success); }
+    .log-error { color: var(--vf-error); }
+    .log-warning { color: var(--vf-warning); }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: var(--vf-gray-200);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .progress-bar.active {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--vf-primary-600);
+      transition: width 0.3s;
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <svg class="logo" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="vf-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#5B8DEF;stop-opacity:1" />
+            <stop offset="60%" style="stop-color:#E94F8A;stop-opacity:1" />
+            <stop offset="100%" style="stop-color:#E94F8A;stop-opacity:1" />
+          </linearGradient>
+        </defs>
+        <path d="M 40 50 L 85 150 Q 100 170 115 150 L 160 50 L 135 50 L 105 125 Q 100 135 95 125 L 65 50 Z" fill="url(#vf-gradient)" opacity="0.95"/>
+        <circle cx="140" cy="45" r="15" fill="url(#vf-gradient)" opacity="0.9"/>
+        <path d="M 100 135 Q 120 130 140 45" stroke="url(#vf-gradient)" stroke-width="2" fill="none" opacity="0.4"/>
+      </svg>
+      <div class="header-content">
+        <h1>OES Sync</h1>
+        <p>Optical Equipment Schedule Synchronization - Velocity Fibre</p>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="card">
+        <h2 class="card-title">Configuration</h2>
+
+        <form id="syncForm">
+          <div class="form-group">
+            <label for="oesFile">OES Report File</label>
+            <input type="file" id="oesFile" accept=".xlsx,.xls,.csv" required>
+          </div>
+
+          <div class="form-group">
+            <label for="projectSelect">Destination Project</label>
+            <select id="projectSelect" required>
+              <option value="">Loading projects...</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="syncButton">
+            Start Sync
+          </button>
+        </form>
+
+        <div class="stats-grid" style="margin-top: 24px;">
+          <div class="stat-card">
+            <div class="stat-value" id="extractedCount">-</div>
+            <div class="stat-label">Extracted</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="matchedCount">-</div>
+            <div class="stat-label">Matched</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="matchRate">-</div>
+            <div class="stat-label">Match Rate</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Sync Output</h2>
+        <div class="progress-bar" id="progressBar">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+        <div class="log-container" id="logContainer">
+          <div class="log-line">Ready to start sync...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isRunning = false;
+
+    // Load projects on page load
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProjects();
+    });
+
+    async function loadProjects() {
+      try {
+        const response = await fetch('/api/projects');
+        const projects = await response.json();
+
+        const select = document.getElementById('projectSelect');
+        select.innerHTML = '<option value="">-- Select a project --</option>';
+
+        projects.forEach(project => {
+          const option = document.createElement('option');
+          option.value = project.id;
+          option.textContent = project.name;
+          select.appendChild(option);
+        });
+      } catch (error) {
+        console.error('Error loading projects:', error);
+        addLog('Error loading projects', 'error');
+      }
+    }
+
+    document.getElementById('syncForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (isRunning) {
+        alert('Sync already in progress');
+        return;
+      }
+
+      const fileInput = document.getElementById('oesFile');
+      const projectId = document.getElementById('projectSelect').value;
+
+      if (!fileInput.files[0] || !projectId) {
+        alert('Please select both file and project');
+        return;
+      }
+
+      // Upload file
+      const formData = new FormData();
+      formData.append('oesFile', fileInput.files[0]);
+
+      try {
+        document.getElementById('syncButton').disabled = true;
+        document.getElementById('syncButton').textContent = 'Uploading...';
+
+        const uploadResponse = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!uploadResponse.ok) throw new Error('Upload failed');
+
+        document.getElementById('syncButton').textContent = 'Syncing...';
+        document.getElementById('logContainer').classList.add('active');
+        document.getElementById('progressBar').classList.add('active');
+
+        // Start sync with Server-Sent Events
+        const eventSource = new EventSource(`/api/sync?projectId=${projectId}`);
+
+        eventSource.addEventListener('log', (e) => {
+          const data = JSON.parse(e.data);
+          addLog(data.message);
+        });
+
+        eventSource.addEventListener('complete', (e) => {
+          const data = JSON.parse(e.data);
+
+          if (data.stats) {
+            document.getElementById('extractedCount').textContent = data.stats.extracted || '-';
+            document.getElementById('matchedCount').textContent = data.stats.matched || '-';
+            document.getElementById('matchRate').textContent = data.stats.matchRate ? data.stats.matchRate.toFixed(1) + '%' : '-';
+          }
+
+          document.getElementById('progressFill').style.width = '100%';
+          addLog(data.success ? 'Sync completed successfully' : 'Sync failed', data.success ? 'success' : 'error');
+
+          eventSource.close();
+          document.getElementById('syncButton').disabled = false;
+          document.getElementById('syncButton').textContent = 'Start Sync';
+          isRunning = false;
+        });
+
+        eventSource.addEventListener('error', () => {
+          addLog('Connection error', 'error');
+          eventSource.close();
+          document.getElementById('syncButton').disabled = false;
+          document.getElementById('syncButton').textContent = 'Start Sync';
+          isRunning = false;
+        });
+
+        isRunning = true;
+
+      } catch (error) {
+        addLog(`Error: ${error.message}`, 'error');
+        document.getElementById('syncButton').disabled = false;
+        document.getElementById('syncButton').textContent = 'Start Sync';
+      }
+    });
+
+    function addLog(message, type = '') {
+      const container = document.getElementById('logContainer');
+      const line = document.createElement('div');
+      line.className = `log-line${type ? ' log-' + type : ''}`;
+      line.textContent = message;
+      container.appendChild(line);
+      container.scrollTop = container.scrollHeight;
+    }
+  </script>
+</body>
+</html>
