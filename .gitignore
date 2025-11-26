@@ -1,0 +1,31 @@
+# Node modules
+node_modules/
+package-lock.json
+
+# Environment variables
+.env
+*.env
+
+# PM2 logs
+logs/
+*.log
+
+# Data directories
+data/
+*/data/
+
+# Backups
+*.backup*
+*backup-*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.temp

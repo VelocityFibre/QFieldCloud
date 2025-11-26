@@ -1,0 +1,438 @@
+╔═══════════════════════════════════════════════════════════════════════════════════════╗
+║                    QFIELDCLOUD DATABASE SCHEMA VISUAL DIAGRAM                         ║
+╚═══════════════════════════════════════════════════════════════════════════════════════╝
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                           USERS & AUTHENTICATION                                     │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    ┌─────────────────────┐
+    │    core_user        │
+    │ ─────────────────── │
+    │ • id (PK)           │
+    │ • username          │
+    │ • email             │
+    │ • type (1,2,3)      │◄──┐
+    │ • is_active         │   │
+    │ • password          │   │
+    └──────────┬──────────┘   │
+               │              │
+               │ owner_id     │ organization_owner_id
+               │              │
+    ┌──────────▼──────────┐   │
+    │ core_organization   │   │
+    │ ─────────────────── │   │
+    │ • user_ptr_id (PK)  ├───┘
+    │ • organization_owner│
+    └─────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                          PROJECT CORE STRUCTURE                                      │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    ┌─────────────────────────────────────────┐
+    │        core_project  (★ CRITICAL)       │
+    │ ─────────────────────────────────────── │
+    │ • id (UUID) (PK)                        │◄───────────────┐
+    │ • name                                  │                │
+    │ • owner_id (FK → core_user)             │                │
+    │ • the_qgis_file_name                    │                │ project_id
+    │ • is_public                             │                │
+    │ • data_last_updated_at                  │                │
+    │                                         │                │
+    │ ★ project_details (JSONB) ★             │                │
+    │   {                                     │                │
+    │     "crs": "EPSG:4326",                 │                │
+    │     "extent": "Polygon(...)",           │                │
+    │     "layers_by_id": {                   │                │
+    │       "layer_uuid": {                   │                │
+    │         "name": "LayerName",            │                │
+    │         "filename": "file.gpkg",        │                │
+    │         "crs": "EPSG:4326",             │                │
+    │         "is_valid": true,               │                │
+    │         "wkb_type": 6,                  │                │
+    │         "error_code": "no_error"        │                │
+    │       }                                 │                │
+    │     }                                   │                │
+    │   }                                     │                │
+    │                                         │                │
+    │ • last_package_job_id (FK)              │                │
+    │ • file_storage_bytes                    │                │
+    └──────────┬──────────────────────────────┘                │
+               │                                               │
+               │ project_id                                    │
+               │                                               │
+               ├───────────────────┬───────────────────────────┤
+               │                   │                           │
+               ▼                   ▼                           ▼
+    ┌──────────────────┐  ┌────────────────────┐  ┌─────────────────────────┐
+    │ filestorage_file │  │   core_delta       │  │core_projectcollaborator │
+    │ ──────────────── │  │ ────────────────── │  │ ─────────────────────── │
+    │ • id (PK)        │  │ • id (UUID) (PK)   │  │ • id (PK)               │
+    │ • name           │  │ • project_id (FK)  │  │ • project_id (FK)       │
+    │ • file_type      │  │ • created_by_id    │  │ • collaborator_id (FK)  │
+    │ • project_id (FK)│  │ • deltafile_id     │  │ • role                  │
+    │ • latest_version_│  │                    │  │   - admin               │
+    │   id (FK)        │  │ ★ content (JSONB)  │  │   - editor              │
+    │ • uploaded_at    │  │   - method         │  │   - reporter            │
+    │ • uploaded_by_id │  │   - old/new attrs  │  │   - reader              │
+    │                  │  │   - geometry WKT   │  │ • is_incognito          │
+    │ File types:      │  │                    │  └─────────────────────────┘
+    │   1 = Project    │  │ ★ new_geom         │
+    │   2 = Package    │  │   (PostGIS)        │
+    └────────┬─────────┘  │ ★ old_geom         │
+             │            │   (PostGIS)        │
+             │ latest_    │                    │
+             │ version_id │ • last_status      │
+             ▼            │   - pending        │
+    ┌──────────────────┐ │   - applied        │
+    │ filestorage_     │ │   - conflict       │
+    │ fileversion      │ │   - error          │
+    │ ──────────────── │ │                    │
+    │ • id (UUID) (PK) │ │ • client_id        │
+    │ • file_id (FK)   │ │ • last_modified_pk │
+    │ • content        │ └────────────────────┘
+    │   (storage path) │
+    │ • file_storage   │
+    │   - "default"    │
+    │   - "s3"         │
+    │ • size           │
+    │ • md5sum         │
+    │ • sha256sum      │
+    │ • etag           │
+    │ • uploaded_at    │
+    └──────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                          BACKGROUND JOBS PROCESSING                                  │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    ┌─────────────────────────────────────────┐
+    │           core_job                      │
+    │ ─────────────────────────────────────── │
+    │ • id (UUID) (PK)                        │
+    │ • type                                  │
+    │   - "package"                           │
+    │   - "process_projectfile"               │
+    │   - "apply_delta"                       │
+    │ • status                                │
+    │   - "pending"                           │
+    │   - "started"                           │
+    │   - "finished"                          │
+    │   - "failed"                            │
+    │ • project_id (FK → core_project)        │
+    │ • created_by_id (FK → core_user)        │
+    │ • triggered_by_id (FK)                  │
+    │ • output (execution logs)               │
+    │ • feedback (JSONB)                      │
+    │ • created_at                            │
+    │ • started_at                            │
+    │ • finished_at                           │
+    │ • container_id                          │
+    └──────────┬──────────────────────────────┘
+               │
+               │ (Job Type Inheritance)
+               │
+      ┌────────┼─────────┬───────────────┐
+      │                  │               │
+      ▼                  ▼               ▼
+┌────────────────┐  ┌──────────────┐  ┌──────────────────────┐
+│core_packagejob │  │core_applyjob │  │core_processproject   │
+│────────────────│  │──────────────│  │   filejob            │
+│• job_ptr_id(PK)│  │• job_ptr_id  │  │──────────────────────│
+│  (FK→core_job) │  │  (FK)        │  │• job_ptr_id (PK,FK)  │
+└────────────────┘  └──────┬───────┘  └──────────────────────┘
+                           │
+                           │ job_ptr_id
+                           ▼
+                    ┌────────────────────┐
+                    │ core_applyjobdelta │
+                    │ ────────────────── │
+                    │ • id (PK)          │
+                    │ • applyjob_id (FK) │
+                    │ • delta_id (FK)    │
+                    └────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                        DATA FLOW: PROJECT CREATION → MAP DISPLAY                     │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    ┌─────────────────┐
+    │  1. USER UPLOADS│
+    │  QGIS PROJECT   │
+    │  (.qgs + .gpkg) │
+    └────────┬────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  2. core_project RECORD CREATED                 │
+    │     - Generate UUID                             │
+    │     - Set owner_id                              │
+    │     - Store the_qgis_file_name                  │
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  3. core_job (type='process_projectfile')       │
+    │     - Parse .qgs XML                            │
+    │     - Extract layer definitions                 │
+    │     - Validate .gpkg files                      │
+    │     - Extract CRS, extent, geometry types       │
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  4. filestorage_file + fileversion CREATED      │
+    │     For each file:                              │
+    │     - VF_Project.qgs                            │
+    │     - Poles.gpkg                                │
+    │     - PONs.gpkg                                 │
+    │     Store in: default/{project_id}/{filename}   │
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  5. core_project.project_details POPULATED      │
+    │     {                                           │
+    │       "crs": "EPSG:4326",                       │
+    │       "extent": "Polygon(...)",                 │
+    │       "layers_by_id": {                         │
+    │         "uuid1": {                              │
+    │           "name": "Poles",                      │
+    │           "filename": ".../Poles.gpkg",         │
+    │           "is_valid": true,                     │
+    │           "error_code": "no_error",             │
+    │           "crs": "EPSG:4326",                   │
+    │           "wkb_type": 1  (Point)                │
+    │         },                                      │
+    │         "uuid2": {...}                          │
+    │       }                                         │
+    │     }                                           │
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  6. core_packagejob CREATES DOWNLOAD PACKAGE    │
+    │     - Bundle .qgs + .gpkg files                 │
+    │     - Create .zip file                          │
+    │     - Store as filestorage_file (type=2)        │
+    │     - Update core_project.last_package_job_id   │
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  7. QFIELD APP DOWNLOADS & DISPLAYS             │
+    │     - Fetches project_details from API          │
+    │     - Downloads package .zip                    │
+    │     - Parses .qgs for symbology                 │
+    │     - Loads .gpkg geometry from files           │
+    │     - Renders map using:                        │
+    │       • CRS from project_details                │
+    │       • Extent for initial view                 │
+    │       • Layer definitions for each layer        │
+    │       • Symbology from .qgs                     │
+    └─────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                    DATA FLOW: FIELD EDIT → CLOUD SYNC → APPLY                       │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    ┌─────────────────┐
+    │  1. USER EDITS  │
+    │  FEATURE IN     │
+    │  QFIELD APP     │
+    │  (e.g., update  │
+    │   pole status)  │
+    └────────┬────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  2. core_delta CREATED                          │
+    │     content = {                                 │
+    │       "method": "patch",                        │
+    │       "localLayerId": "Poles_uuid",             │
+    │       "localPk": "123",                         │
+    │       "old": {                                  │
+    │         "geometry": "Point(18.988 -34.157)",    │
+    │         "attributes": {                         │
+    │           "fid": 123,                           │
+    │           "status": "Pending",                  │
+    │           "label": "POLE-001"                   │
+    │         }                                       │
+    │       },                                        │
+    │       "new": {                                  │
+    │         "attributes": {                         │
+    │           "status": "Completed"  (only changed) │
+    │         }                                       │
+    │       }                                         │
+    │     }                                           │
+    │     new_geom = PostGIS Point geometry           │
+    │     old_geom = PostGIS Point geometry           │
+    │     last_status = "pending"                     │
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  3. core_applyjob TRIGGERED                     │
+    │     - Read delta content                        │
+    │     - Load source .gpkg file                    │
+    │     - Apply change to feature (fid=123)         │
+    │     - Update "status" field                     │
+    │     - Save .gpkg                                │
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  4. filestorage_fileversion CREATED             │
+    │     - New version of Poles.gpkg                 │
+    │     - Updated MD5/SHA256 checksums              │
+    │     - filestorage_file.latest_version_id updated│
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  5. core_delta.last_status = "applied"          │
+    │     core_project.data_last_updated_at = NOW()   │
+    └────────┬────────────────────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────────────────────────────────┐
+    │  6. OTHER USERS SYNC & SEE UPDATED DATA         │
+    │     - Download updated .gpkg                    │
+    │     - See "status" = "Completed"                │
+    └─────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                         KEY FIELDS FOR MAP DISPLAY ISSUES                            │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    ┌──────────────────────────────────────────────────────────────────┐
+    │  ISSUE: Layers not displaying in QField                          │
+    │  ────────────────────────────────────────────────────────────────│
+    │  CHECK:                                                          │
+    │    1. core_project.project_details.layers_by_id[layer].is_valid  │
+    │       → Must be TRUE                                             │
+    │                                                                  │
+    │    2. core_project.project_details.layers_by_id[layer].error_code│
+    │       → Must be "no_error"                                       │
+    │                                                                  │
+    │    3. filestorage_file WHERE name = layer.filename               │
+    │       → File must exist                                          │
+    │                                                                  │
+    │    4. filestorage_fileversion.content                            │
+    │       → Path must be valid                                       │
+    │                                                                  │
+    │  FIX:                                                            │
+    │    - Re-upload QGIS project if layer invalid                     │
+    │    - Verify .gpkg files are uploaded                             │
+    │    - Check project processing job output                         │
+    └──────────────────────────────────────────────────────────────────┘
+
+    ┌──────────────────────────────────────────────────────────────────┐
+    │  ISSUE: Map shows wrong location / extent                        │
+    │  ────────────────────────────────────────────────────────────────│
+    │  CHECK:                                                          │
+    │    1. core_project.project_details.extent                        │
+    │       → WKT Polygon with min/max coordinates                     │
+    │                                                                  │
+    │    2. core_project.project_details.crs                           │
+    │       → Should match layer CRS (usually EPSG:4326)               │
+    │                                                                  │
+    │  FIX:                                                            │
+    │    UPDATE core_project                                           │
+    │    SET project_details = jsonb_set(                              │
+    │        project_details,                                          │
+    │        '{extent}',                                               │
+    │        '"Polygon((minX minY, maxX minY, maxX maxY, ...))"'       │
+    │    )                                                             │
+    │    WHERE id = 'project-uuid';                                    │
+    └──────────────────────────────────────────────────────────────────┘
+
+    ┌──────────────────────────────────────────────────────────────────┐
+    │  ISSUE: Empty layers / no features                               │
+    │  ────────────────────────────────────────────────────────────────│
+    │  CHECK:                                                          │
+    │    1. Download .gpkg from filestorage_fileversion.content        │
+    │    2. Open in QGIS Desktop → verify features exist               │
+    │    3. Check core_delta for unapplied changes                     │
+    │       WHERE project_id = 'uuid' AND last_status != 'applied'     │
+    │                                                                  │
+    │  FIX:                                                            │
+    │    - Re-upload source data                                       │
+    │    - Apply pending deltas                                        │
+    │    - Regenerate package                                          │
+    └──────────────────────────────────────────────────────────────────┘
+
+    ┌──────────────────────────────────────────────────────────────────┐
+    │  ISSUE: Symbology missing / default rendering                    │
+    │  ────────────────────────────────────────────────────────────────│
+    │  CHECK:                                                          │
+    │    1. core_project.the_qgis_file_name                            │
+    │       → Must be set                                              │
+    │                                                                  │
+    │    2. filestorage_file WHERE name = the_qgis_file_name           │
+    │       → .qgs file must exist                                     │
+    │                                                                  │
+    │    3. Download .qgs and verify <symbology> sections              │
+    │                                                                  │
+    │  FIX:                                                            │
+    │    - Configure symbology in QGIS Desktop                         │
+    │    - Save .qgs file                                              │
+    │    - Re-upload to QFieldCloud                                    │
+    └──────────────────────────────────────────────────────────────────┘
+
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                              GEOMETRY TYPES (wkb_type)                               │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    1  = Point
+    2  = LineString
+    3  = Polygon
+    4  = MultiPoint
+    5  = MultiLineString
+    6  = MultiPolygon
+    7  = GeometryCollection
+
+    100x = Same as above but with Z coordinate (e.g., 1001 = PointZ)
+    200x = Same as above but with M coordinate (e.g., 2001 = PointM)
+    300x = Same as above but with Z+M (e.g., 3001 = PointZM)
+
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                            POSTGIS SPATIAL INDEXES                                   │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    core_delta has spatial indexes on:
+
+    • new_geom (GiST index with gist_geometry_ops_nd)
+    • old_geom (GiST index with gist_geometry_ops_nd)
+
+    These enable fast spatial queries like:
+
+    SELECT * FROM core_delta
+    WHERE ST_DWithin(
+        new_geom,
+        ST_SetSRID(ST_MakePoint(18.988, -34.157), 4326),
+        0.01  -- ~1km radius
+    );
+
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│                         DATABASE SCHEMAS (NAMESPACES)                                │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+
+    public     - Main application tables (core_*, filestorage_*, etc.)
+    tiger      - PostGIS tiger geocoder (US address geocoding)
+    tiger_data - Tiger geocoder data tables
+    topology   - PostGIS topology extension tables
+
+
+╔═══════════════════════════════════════════════════════════════════════════════════════╗
+║                                 END OF DIAGRAM                                        ║
+╚═══════════════════════════════════════════════════════════════════════════════════════╝

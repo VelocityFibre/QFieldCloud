@@ -1,0 +1,15 @@
+version: '3.9'
+
+services:
+  app:
+    volumes:
+      - staticfiles:/usr/src/app/staticfiles
+
+  nginx:
+    volumes:
+      - staticfiles:/usr/src/app/staticfiles:ro
+    depends_on:
+      - app
+
+volumes:
+  staticfiles:
