@@ -423,3 +423,203 @@ docker compose logs --tail=50 app
 **Total Errors Logged:** 1
 **Total Errors Resolved:** 1
 **Resolution Rate:** 100%
+
+---
+
+### ERR-002: OES Sync 404 Error - EventSource/POST Mismatch
+
+**Date Encountered:** 2025-11-26
+**Severity:** 🔴 Critical (Sync non-functional)
+**Component:** OES Sync Module
+**Status:** ✅ Resolved
+**Reported By:** Jaun
+
+#### Symptoms
+
+1. **User Experience:**
+   - Click "Start Sync" button in OES UI
+   - Browser console shows: `Failed to load resource: 404 (Not Found)`
+   - URL: `:3000/api/sync?projectId=899ab752-a566-4c16-b3b3-f42973b85a5e:1`
+   - Sync does not start
+
+2. **Technical Indicators:**
+   ```bash
+   # GET request returns 404
+   curl "http://72.61.166.168:3000/api/sync?projectId=..." 
+   # HTTP 404 Not Found
+   
+   # POST request returns 400
+   curl -X POST "http://72.61.166.168:3000/api/sync?projectId=..."
+   # HTTP 400 Bad Request (projectId required)
+   ```
+
+3. **Service Status:**
+   - PM2 process: ✅ Online
+   - Port 3000: ✅ Listening
+   - Health endpoint: ✅ Working
+   - Only /api/sync endpoint failing
+
+#### Root Cause
+
+**EventSource/HTTP method mismatch**
+
+Frontend uses `EventSource` for Server-Sent Events (SSE):
+```javascript
+// public/index.html line 368
+const eventSource = new EventSource(`/api/sync?projectId=${projectId}`);
+```
+
+`EventSource` is a browser API that **only supports GET requests** with query parameters.
+
+Backend route was incorrectly defined as POST with body parameter:
+```javascript
+// server.js (WRONG)
+app.post('/api/sync', (req, res) => {
+  const { projectId } = req.body;  // Expects JSON body
+  // ... SSE setup (correct)
+```
+
+**Why this happened:**
+- Backend was set up for SSE (correct headers, streaming)
+- But used POST method (incompatible with EventSource)
+- EventSource can only use GET
+- Mismatch caused 404 error
+
+#### Solution
+
+**Change POST to GET and read projectId from query params**
+
+**File Modified:** `/root/qfield-sync-ui/server.js`
+
+**Changes:**
+```javascript
+// BEFORE
+app.post('/api/sync', (req, res) => {
+  const { projectId } = req.body;
+
+// AFTER
+app.get('/api/sync', (req, res) => {
+  const { projectId } = req.query;
+```
+
+**Commands Used:**
+```bash
+# 1. Backup current version
+ssh root@72.61.166.168 "cp /root/qfield-sync-ui/server.js /root/qfield-sync-ui/server.js.backup-$(date +%Y%m%d-%H%M%S)"
+
+# 2. Change POST to GET
+ssh root@72.61.166.168 "sed -i \"s/app.post('\\/api\\/sync'/app.get('\\/api\\/sync'/\" /root/qfield-sync-ui/server.js"
+
+# 3. Change req.body to req.query
+ssh root@72.61.166.168 "sed -i 's/const { projectId } = req.body;/const { projectId } = req.query;/' /root/qfield-sync-ui/server.js"
+
+# 4. Restart PM2
+ssh root@72.61.166.168 "pm2 restart qfield-sync"
+
+# 5. Verify fix
+curl -m 2 "http://72.61.166.168:3000/api/sync?projectId=test" | head -5
+# Result: event: log, data: {...} (SSE stream working)
+```
+
+#### Verification
+
+```bash
+# Endpoint now accepts GET with query params
+curl -m 2 "http://72.61.166.168:3000/api/sync?projectId=test"
+# Response:
+# event: log
+# data: {"message":"🚀 OES Sync Automation\n..."}
+# ✅ SSE stream working
+
+# PM2 service healthy
+pm2 status qfield-sync
+# Status: online ✅
+
+# Service responding
+curl http://72.61.166.168:3000/api/health
+# {"success":true,"service":"qfield-sync-integrated","version":"5.0"} ✅
+```
+
+#### Impact
+
+**Before Fix:**
+- ❌ Sync button non-functional
+- ❌ EventSource gets 404 error
+- ❌ No real-time progress updates
+- ❌ Users cannot start OES sync
+
+**After Fix:**
+- ✅ Sync button working
+- ✅ EventSource connects successfully
+- ✅ Real-time SSE progress updates
+- ✅ Users can start OES sync operations
+
+#### Prevention
+
+**For Future Development:**
+
+1. **Remember EventSource limitations:**
+   ```javascript
+   // EventSource ONLY supports GET requests
+   const eventSource = new EventSource('/api/endpoint?param=value');
+   // Backend MUST be: app.get('/api/endpoint', ...)
+   ```
+
+2. **For SSE endpoints, always use GET:**
+   ```javascript
+   // Correct SSE setup
+   app.get('/api/sync', (req, res) => {
+     const { projectId } = req.query;  // Query params for GET
+     res.setHeader('Content-Type', 'text/event-stream');
+     // ... SSE implementation
+   });
+   ```
+
+3. **POST is for regular AJAX/fetch:**
+   ```javascript
+   // Use POST for non-SSE endpoints
+   fetch('/api/upload', {
+     method: 'POST',
+     body: JSON.stringify({ data })
+   });
+   ```
+
+4. **Testing checklist:**
+   - [ ] Test frontend EventSource connection
+   - [ ] Verify backend route method matches (GET for SSE)
+   - [ ] Confirm query params vs body params
+   - [ ] Test SSE stream in browser console
+
+#### Related Issues
+
+- None (first occurrence)
+
+#### Time to Resolution
+
+- **Detection:** Immediate (user reported 404 error)
+- **Diagnosis:** 5 minutes (checked routes, found POST/GET mismatch)
+- **Fix Implementation:** 2 minutes (change POST→GET, body→query)
+- **Verification:** 2 minutes (test SSE stream, check service)
+- **Total:** ~10 minutes
+
+#### Knowledge Gained
+
+1. **EventSource is GET-only:** Cannot use POST with EventSource API
+2. **SSE requires specific setup:** Must use GET method for Server-Sent Events
+3. **req.body vs req.query:** GET uses query params, POST uses body
+4. **Quick diagnosis:** 404 on EventSource = check HTTP method mismatch
+5. **Testing SSE:** Use `curl -m 2` with short timeout to see stream start
+
+---
+
+## Error Statistics (Updated)
+
+| Error Code | Occurrences | Last Seen | Avg Time to Fix | Status |
+|------------|-------------|-----------|-----------------|--------|
+| ERR-001 | 1 | 2025-11-26 | 30 min | ✅ Resolved |
+| ERR-002 | 1 | 2025-11-26 | 10 min | ✅ Resolved |
+
+**Total Errors Logged:** 2
+**Total Errors Resolved:** 2
+**Resolution Rate:** 100%
+
