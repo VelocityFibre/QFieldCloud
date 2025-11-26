@@ -211,6 +211,7 @@ Field Team: 18 additional users
 
 **Key References:**
 - docs/ACCESS.md - All credentials and access info
+- docs/ERROR_LOG.md - Historical errors and fixes (with cross-reference index)
 - USEFUL_DB_QUERIES.sql - Ready-to-use SQL queries
 - PAGES_SEPARATION_VERIFIED.md - Module independence
 - PROFESSIONAL_THEME_APPLIED.md - VF branding guide
