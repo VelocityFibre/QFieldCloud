@@ -10,14 +10,16 @@
 
 **Jump to error by code:**
 - [ERR-001](#err-001-api-401-authentication-failed) - API 401 Authentication Failed (SSL Certificate)
-- [ERR-002](#err-002-placeholder) - (Reserved for future errors)
+- [ERR-002](#err-002-oes-sync-404-error---eventsourcepost-mismatch) - OES Sync 404 Error (EventSource/POST mismatch)
 - [ERR-003](#err-003-placeholder) - (Reserved for future errors)
 
 **Jump to error by symptom:**
 - [Sync UI connection refused](#symptom-sync-ui-not-loading)
 - [401 errors in logs](#symptom-401-unauthorized-errors)
+- [404 errors on sync button](#symptom-404-errors-on-sync-button)
 - [Projects not loading](#symptom-projects-not-loading-in-ui)
 - [Token authentication failed](#symptom-token-authentication-failed)
+- [Sync button not working](#symptom-sync-button-not-working)
 
 **Jump to error by component:**
 - [OES Sync Module](#component-oes-sync-module)
@@ -310,6 +312,28 @@ ssh root@72.61.166.168 "pm2 logs qfield-sync --lines 10 | grep -i error"
 **Related Errors:**
 - [ERR-001](#err-001-api-401-authentication-failed)
 
+### Symptom: 404 Errors on Sync Button
+
+**Possible Causes:**
+1. **EventSource/POST mismatch** → [ERR-002](#err-002-oes-sync-404-error---eventsourcepost-mismatch) ← Most common
+2. **Route not defined** → Check server.js routes
+3. **Wrong HTTP method** → EventSource requires GET, not POST
+4. **Server restarted** → Check PM2 status
+
+**Related Errors:**
+- [ERR-002](#err-002-oes-sync-404-error---eventsourcepost-mismatch)
+
+### Symptom: Sync Button Not Working
+
+**Possible Causes:**
+1. **404 error on /api/sync** → [ERR-002](#err-002-oes-sync-404-error---eventsourcepost-mismatch) ← Check browser console
+2. **EventSource connection failed** → Check HTTP method (must be GET)
+3. **Project ID missing** → Verify project selection
+4. **PM2 service crashed** → Check `pm2 status`
+
+**Related Errors:**
+- [ERR-002](#err-002-oes-sync-404-error---eventsourcepost-mismatch)
+
 ---
 
 ## Component-Based Lookup
@@ -318,6 +342,7 @@ ssh root@72.61.166.168 "pm2 logs qfield-sync --lines 10 | grep -i error"
 
 **Common Issues:**
 - [ERR-001](#err-001-api-401-authentication-failed) - API 401 Authentication Failed
+- [ERR-002](#err-002-oes-sync-404-error---eventsourcepost-mismatch) - OES Sync 404 Error (EventSource/POST mismatch)
 
 **Health Check:**
 ```bash
