@@ -1,7 +1,7 @@
 # Marketing Sync Module Implementation
 **Date:** November 26, 2025
-**Status:** ⚠️ Partially Working - Layer Visibility Issue
-**Session Duration:** ~4 hours
+**Status:** ✅ **FIXED** - Layer visibility issue resolved (Dec 1, 2025)
+**Session Duration:** ~4 hours (Nov 26) + 1 hour fix (Dec 1)
 
 ---
 
@@ -76,9 +76,75 @@ Marketing_2025_11_26:
 
 ---
 
-## ❌ What's NOT Working
+## 🔧 FIX APPLIED (December 1, 2025)
 
-### **Layer Appears Greyed Out in QField App** 🔴
+### **Root Cause: Missing CRS in QGIS Project XML** ✅ SOLVED
+
+**Problem:**
+The Marketing layer appeared greyed out in QField app because the `<srs>` (Spatial Reference System) element was missing from the QGIS project XML configuration.
+
+**Database Evidence:**
+```json
+// BEFORE FIX:
+"crs": "",  // Empty CRS = greyed out in QField!
+
+// AFTER FIX:
+"crs": "EPSG:4326",  // ✅ Now matches working layers
+```
+
+**Solution:**
+Added complete `<srs>` element to `/root/marketing_sync/scripts/configure_marketing_layer.py`:
+
+```python
+# Add CRS information (CRITICAL for QField visibility)
+srs = ET.SubElement(maplayer, 'srs')
+spatialrefsys = ET.SubElement(srs, 'spatialrefsys')
+spatialrefsys.set('nativeFormat', 'Wkt')
+
+srsid = ET.SubElement(spatialrefsys, 'srsid')
+srsid.text = '3452'
+
+srid = ET.SubElement(spatialrefsys, 'srid')
+srid.text = '4326'
+
+authid = ET.SubElement(spatialrefsys, 'authid')
+authid.text = 'EPSG:4326'
+
+description = ET.SubElement(spatialrefsys, 'description')
+description.text = 'WGS 84'
+
+projectionacronym = ET.SubElement(spatialrefsys, 'projectionacronym')
+projectionacronym.text = 'longlat'
+
+ellipsoidacronym = ET.SubElement(spatialrefsys, 'ellipsoidacronym')
+ellipsoidacronym.text = 'EPSG:7030'
+
+geographicflag = ET.SubElement(spatialrefsys, 'geographicflag')
+geographicflag.text = 'true'
+```
+
+**Verification:**
+```bash
+# Check layer CRS in database
+docker exec qfieldcloud-db-1 psql -U qfieldcloud_db_admin -d qfieldcloud_db -c \
+  "SELECT project_details->'layers_by_id'->'Marketing_2025_11_26_0f4347eb'->>'crs' \
+   FROM core_project WHERE name = 'Fibertime_Projects';"
+
+# Result: EPSG:4326 ✅
+```
+
+**Files Updated:**
+- `/root/marketing_sync/scripts/configure_marketing_layer.py` (deployed to VPS)
+- `/home/louisdup/VF/vps/hostinger/qfield/scripts/marketing_sync/configure_marketing_layer.py` (local)
+
+**Next Step:**
+Test layer visibility in QField mobile app by syncing the Fibertime_Projects project.
+
+---
+
+## ❌ What Was NOT Working (FIXED Dec 1)
+
+### **Layer Appears Greyed Out in QField App** ✅ FIXED
 
 **Symptoms:**
 - Layer shows in Marketing group

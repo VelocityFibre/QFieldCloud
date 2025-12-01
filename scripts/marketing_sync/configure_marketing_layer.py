@@ -181,6 +181,35 @@ def add_marketing_layer_to_project(xml_content, layer_name, gpkg_filename):
     provider.set('encoding', 'UTF-8')
     provider.text = 'ogr'
 
+    # Add CRS information (CRITICAL for QField visibility)
+    srs = ET.SubElement(maplayer, 'srs')
+    spatialrefsys = ET.SubElement(srs, 'spatialrefsys')
+    spatialrefsys.set('nativeFormat', 'Wkt')
+
+    wkt = ET.SubElement(spatialrefsys, 'wkt')
+    proj4 = ET.SubElement(spatialrefsys, 'proj4')
+
+    srsid = ET.SubElement(spatialrefsys, 'srsid')
+    srsid.text = '3452'
+
+    srid = ET.SubElement(spatialrefsys, 'srid')
+    srid.text = '4326'
+
+    authid = ET.SubElement(spatialrefsys, 'authid')
+    authid.text = 'EPSG:4326'
+
+    description = ET.SubElement(spatialrefsys, 'description')
+    description.text = 'WGS 84'
+
+    projectionacronym = ET.SubElement(spatialrefsys, 'projectionacronym')
+    projectionacronym.text = 'longlat'
+
+    ellipsoidacronym = ET.SubElement(spatialrefsys, 'ellipsoidacronym')
+    ellipsoidacronym.text = 'EPSG:7030'
+
+    geographicflag = ET.SubElement(spatialrefsys, 'geographicflag')
+    geographicflag.text = 'true'
+
     # Set scale visibility (always visible)
     flags = ET.SubElement(maplayer, 'flags')
     identifiable = ET.SubElement(flags, 'Identifiable')
@@ -215,7 +244,7 @@ def add_marketing_layer_to_project(xml_content, layer_name, gpkg_filename):
     prop_size.set('k', 'size')
     prop_size.set('v', '3')
 
-    print("✅ Maplayer added with yellow styling")
+    print("✅ Maplayer added with yellow styling and EPSG:4326 CRS")
 
     xml_out = ET.tostring(root, encoding='utf-8', xml_declaration=True)
     return xml_out

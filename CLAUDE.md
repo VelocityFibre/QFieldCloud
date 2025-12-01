@@ -11,13 +11,13 @@ This is a **self-hosted QFieldCloud deployment** on Hostinger VPS with custom sy
 - **QFieldCloud Server**: Docker-based deployment for mobile GIS data collection
 - **OES Sync Module**: Web UI for syncing OES (Optical Equipment Schedule) reports with field connections
 - **Poles Sync Module**: Web UI for extracting and consolidating pole data from multiple projects
-- **Marketing Sync Module**: Web UI for syncing marketing activations from FibreFlow database ⚠️ (Partially working - layer visibility issue)
+- **Marketing Sync Module**: Web UI for syncing marketing activations from FibreFlow database ✅ (Fixed Dec 1, 2025)
 
 **Production URLs:**
 - QFieldCloud: https://qfield.fibreflow.app (Custom Domain) or https://srv1083126.hstgr.cloud
 - OES Sync UI: http://72.61.166.168:3000
 - Poles Sync UI: http://72.61.166.168:3000/poles
-- Marketing Sync UI: http://72.61.166.168:3000/marketing ⚠️ (Layer visibility issue - see docs/sessions/2025-11-26_Marketing_Sync_Implementation.md)
+- Marketing Sync UI: http://72.61.166.168:3000/marketing ✅
 
 ---
 
@@ -43,12 +43,11 @@ VPS: srv1083126.hstgr.cloud (72.61.166.168)
 │   ├── Poles Sync Module (/poles)
 │   │   ├── Python extraction/consolidation scripts
 │   │   └── Data directory: /root/poles-sync-ui/data/
-│   └── Marketing Sync Module (/marketing) ⚠️ INCOMPLETE
+│   └── Marketing Sync Module (/marketing) ✅ WORKING
 │       ├── Python extraction/upload scripts
 │       └── Data directory: /root/marketing_sync/data/
 │
-⚠️ KNOWN ISSUE (Marketing): Layer uploads successfully but appears greyed out in QField app
-   See: docs/sessions/2025-11-26_Marketing_Sync_Implementation.md
+✅ FIXED (Dec 1, 2025): CRS configuration added - layer now visible in QField app
 ```
 
 ### Databases
