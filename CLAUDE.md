@@ -4,6 +4,67 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ---
 
+## ⚠️ CRITICAL: PRODUCTION SAFETY - READ FIRST ⚠️
+
+**NEVER touch, modify, or restart production QFieldCloud without explicit user approval!**
+
+### Production QFieldCloud (LIVE - DO NOT TOUCH)
+```
+Location:     /opt/qfieldcloud/
+URL:          https://qfield.fibreflow.app
+Status:       PRODUCTION - CRITICAL - IN USE BY FIELD TEAMS
+Docker:       qfieldcloud-* containers
+Network:      qfieldcloud_default
+Database:     Port 5433 (qfieldcloud_db)
+Volumes:      qfieldcloud_*
+
+⛔ NEVER run commands in /opt/qfieldcloud/ directory
+⛔ NEVER modify production docker-compose.yml
+⛔ NEVER restart production containers
+⛔ NEVER change production .env file
+⛔ ALWAYS verify you are in TEST directory before any operations
+```
+
+### Test/Development Instance (SAFE to modify)
+```
+Location:     /opt/qfieldcloud-test/
+URL:          http://72.61.166.168:8082/
+Status:       TEST - Safe for experimentation
+Docker:       qfieldcloud-test-* containers
+Network:      qfieldcloud-test_default
+Database:     Internal (test data only)
+Volumes:      qfieldcloud-test_*
+
+✅ Safe to restart, modify, delete
+✅ Completely isolated from production
+✅ Different ports, networks, volumes
+✅ Use this for testing and development
+```
+
+### Before ANY Docker/QFieldCloud Operation:
+1. **ALWAYS check current directory:** `pwd`
+2. **ALWAYS verify which instance:** Look for `-test` in container names
+3. **ALWAYS confirm with user** if working near production
+4. **NEVER assume** - Always double-check
+
+### Quick Safety Check Commands:
+```bash
+# Verify production is safe
+curl -s -o /dev/null -w "%{http_code}" https://qfield.fibreflow.app/api/v1/status/
+# Should return: 200
+
+# Check which directory you're in
+pwd
+# Should be: /opt/qfieldcloud-test/ (for test work)
+
+# List running containers to identify instance
+docker ps | grep qfieldcloud
+# Production: qfieldcloud-app-1, qfieldcloud-db-1, etc.
+# Test: qfieldcloud-test-app-1, qfieldcloud-test-db-1, etc.
+```
+
+---
+
 ## Overview
 
 This is a **self-hosted QFieldCloud deployment** on Hostinger VPS with custom sync modules for Velocity Fibre field operations. The system includes:
@@ -15,9 +76,15 @@ This is a **self-hosted QFieldCloud deployment** on Hostinger VPS with custom sy
 
 **Production URLs:**
 - QFieldCloud: https://qfield.fibreflow.app (Custom Domain) or https://srv1083126.hstgr.cloud
-- OES Sync UI: http://72.61.166.168:3000
-- Poles Sync UI: http://72.61.166.168:3000/poles
-- Marketing Sync UI: http://72.61.166.168:3000/marketing ✅
+- OES Sync UI: http://72.61.166.168:8080/ ⚠️ **PORT CHANGED from 3000 to 8080 (Dec 1, 2025)**
+- Poles Sync UI: http://72.61.166.168:8080/poles
+- Marketing Sync UI: http://72.61.166.168:8080/marketing ✅
+- ⚠️ **Port 3000 now used by Dokploy** (deployment platform installed Dec 1, 2025)
+
+**Test Instance URLs (Dec 1, 2025):**
+- QFieldCloud Test: http://72.61.166.168:8082/
+- Login: admin / test123
+- MinIO Console: http://72.61.166.168:18010/
 
 ---
 
@@ -27,27 +94,54 @@ This is a **self-hosted QFieldCloud deployment** on Hostinger VPS with custom sy
 
 ```
 VPS: srv1083126.hstgr.cloud (72.61.166.168)
-├── QFieldCloud (Docker Compose)
-│   ├── nginx (ports 80, 443) - Reverse proxy + SSL + gzip compression (70-90% bandwidth savings)
-│   ├── app (Django/Gunicorn) - QFieldCloud API
-│   ├── db (PostgreSQL 13 + PostGIS) - Main database (port 5433 external)
-│   ├── minio (S3-compatible) - File storage
-│   ├── worker_wrapper (2 replicas) - Background jobs
-│   └── memcached, smtp4dev, ofelia
+
+⚠️ PRODUCTION INSTANCE (DO NOT TOUCH) ⚠️
+├── /opt/qfieldcloud/ - LIVE PRODUCTION
+│   ├── QFieldCloud (Docker Compose - behind Traefik)
+│   │   ├── nginx (internal only) - Routes through Traefik for SSL
+│   │   ├── app (Django/Gunicorn) - QFieldCloud API
+│   │   ├── db (PostgreSQL 13 + PostGIS) - Main database (port 5433 external)
+│   │   ├── minio (S3-compatible) - File storage (ports 8009-8010)
+│   │   ├── worker_wrapper (2 replicas) - Background jobs
+│   │   └── memcached, smtp4dev, ofelia
+│   ├── URL: https://qfield.fibreflow.app
+│   └── Status: IN USE BY FIELD TEAMS - CRITICAL
+
+✅ TEST INSTANCE (Safe to modify) ✅
+├── /opt/qfieldcloud-test/ - TEST/DEVELOPMENT
+│   ├── QFieldCloud Test (Docker Compose - standalone)
+│   │   ├── app (Django/Gunicorn) - Port 8082
+│   │   ├── db (PostgreSQL 13 + PostGIS) - Internal only
+│   │   ├── minio (S3-compatible) - Ports 18009-18010
+│   │   ├── nginx (SSL disabled) - Not needed
+│   │   └── memcached, smtp4dev
+│   ├── URL: http://72.61.166.168:8082/
+│   ├── Login: admin / test123
+│   └── Status: ISOLATED - Safe for testing
+
+🔧 SHARED INFRASTRUCTURE
+├── Dokploy (Docker Swarm - port 3000) - NEW Dec 1, 2025
+│   ├── Traefik (ports 80, 443) - Main reverse proxy
+│   ├── Dokploy UI (port 3000) - Deployment management
+│   └── PostgreSQL + Redis
 │
-├── Integrated Sync Server (PM2 - port 3000) - qfield-sync
-│   ├── Node.js Express server (integrated-server.js)
-│   ├── OES Sync Module (/)
-│   │   ├── Python extraction scripts
-│   │   └── Data directory: /root/oes_sync/
-│   ├── Poles Sync Module (/poles)
-│   │   ├── Python extraction/consolidation scripts
-│   │   └── Data directory: /root/poles-sync-ui/data/
-│   └── Marketing Sync Module (/marketing) ✅ WORKING
-│       ├── Python extraction/upload scripts
-│       └── Data directory: /root/marketing_sync/data/
-│
-✅ FIXED (Dec 1, 2025): CRS configuration added - layer now visible in QField app
+└── Integrated Sync Server (PM2 - port 8080) - qfield-sync
+    ├── Node.js Express server (integrated-server.js)
+    ├── OES Sync Module (/)
+    │   ├── Python extraction scripts
+    │   └── Data directory: /root/oes_sync/
+    ├── Poles Sync Module (/poles)
+    │   ├── Python extraction/consolidation scripts
+    │   └── Data directory: /root/poles-sync-ui/data/
+    └── Marketing Sync Module (/marketing) ✅ WORKING
+        ├── Python extraction/upload scripts
+        └── Data directory: /root/marketing_sync/data/
+
+✅ FIXED (Dec 1, 2025):
+   - CRS configuration added - Marketing layer now visible in QField app
+   - Traefik integration - QFieldCloud routes through Dokploy's Traefik proxy
+   - Port migration - Sync modules moved from 3000 → 8080 due to Dokploy conflict
+   - Test instance created - Safe isolated environment for testing
 ```
 
 ### Databases
@@ -389,9 +483,12 @@ docker compose restart nginx
 - Database passwords: See `config/.env.production` or `QUICK_REFERENCE.md`
 
 ### Exposed Services
-- Port 80, 443: QFieldCloud (HTTPS with Let's Encrypt)
-- Port 3000: OES Sync UI (HTTP, no auth - **development only**)
-- Port 3001: Poles Sync UI (HTTP, no auth - **development only**)
+- Port 80, 443: Traefik reverse proxy (Dokploy) → Routes to QFieldCloud
+- Port 3000: Dokploy UI (HTTP, auth required) ⚠️ **NEW Dec 1, 2025**
+- Port 8080: Sync modules UI (HTTP, no auth) ⚠️ **CHANGED from 3000**
+  - OES Sync: http://72.61.166.168:8080/
+  - Poles Sync: http://72.61.166.168:8080/poles
+  - Marketing Sync: http://72.61.166.168:8080/marketing
 - Port 5433: PostgreSQL (external access)
 
 ### Production Hardening (Recommended)
@@ -487,14 +584,14 @@ curl -k -X POST https://qfield.fibreflow.app/api/v1/auth/login/ \
 
 ### Test Sync Modules
 ```bash
-# OES Sync health
-curl http://72.61.166.168:3000/health
+# OES Sync health (root path)
+curl http://72.61.166.168:8080/
 
-# Poles Sync health
-curl http://72.61.166.168:3001/health
+# Poles Sync UI
+curl http://72.61.166.168:8080/poles
 
-# Get statistics
-curl http://72.61.166.168:3001/api/stats
+# Marketing Sync UI
+curl http://72.61.166.168:8080/marketing
 ```
 
 ---

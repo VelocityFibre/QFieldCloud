@@ -216,15 +216,15 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
 
 **Verify project exists:**
 ```bash
-curl -s http://72.61.166.168:3000/api/projects | jq '.[] | select(.id=="PROJECT_ID")'
+curl -s http://72.61.166.168:8080/api/projects | jq '.[] | select(.id=="PROJECT_ID")'  # PORT 8080 (Dec 1, 2025)
 ```
 
 ---
 
-## Issue 4: Service Not Responding (Port 3000)
+## Issue 4: Service Not Responding (Port 8080 - changed Dec 1, 2025)
 
 ### Symptoms
-- http://72.61.166.168:3000 times out
+- http://72.61.166.168:8080 times out (sync modules - port changed Dec 1, 2025)
 - "Connection refused"
 - "Site can't be reached"
 
@@ -237,7 +237,7 @@ curl -s http://72.61.166.168:3000/api/projects | jq '.[] | select(.id=="PROJECT_
 
 2. **Check port listening:**
    ```bash
-   ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "ss -tulpn | grep 3000"
+   ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "ss -tulpn | grep 8080"  # PORT 8080 (Dec 1, 2025)
    ```
 
 3. **Check firewall:**
@@ -258,7 +258,7 @@ curl -s http://72.61.166.168:3000/api/projects | jq '.[] | select(.id=="PROJECT_
 - Uncaught exception
 
 **Port already in use:**
-- Another process on 3000
+- Another process on 8080 (port changed from 3000 on Dec 1, 2025)
 - Old process not killed
 
 **Firewall blocking:**
@@ -279,7 +279,7 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "pm2 restart qfield-sync"
 
 **Kill process on port:**
 ```bash
-ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "kill -9 \$(lsof -t -i:3000)"
+ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "kill -9 \$(lsof -t -i:8080)"  # PORT 8080 (Dec 1, 2025)
 ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "pm2 restart qfield-sync"
 ```
 
@@ -287,7 +287,7 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "pm2 restart qfield-sync"
 ```bash
 ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "sudo ufw status"
 # If active and blocking:
-ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "sudo ufw allow 3000/tcp"
+ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "sudo ufw allow 8080/tcp"  # PORT 8080 (Dec 1, 2025)
 ```
 
 **Start manually if PM2 lost:**

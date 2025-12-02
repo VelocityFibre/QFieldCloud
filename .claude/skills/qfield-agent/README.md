@@ -53,11 +53,13 @@ qfield agent pls help with: firewall lockout recovery
 
 ### Infrastructure
 - ✅ VPS: srv1083126.hstgr.cloud (72.61.166.168)
-- ✅ QFieldCloud: https://qfield.fibreflow.app
-- ✅ OES Sync: http://72.61.166.168:3000/
-- ✅ Poles Sync: http://72.61.166.168:3000/poles
+- ✅ QFieldCloud: https://qfield.fibreflow.app (routes through Traefik)
+- ✅ OES Sync: http://72.61.166.168:8080/ ⚠️ PORT CHANGED (Dec 1, 2025)
+- ✅ Poles Sync: http://72.61.166.168:8080/poles
+- ✅ Marketing Sync: http://72.61.166.168:8080/marketing ✅ NEW (Dec 1, 2025)
+- ✅ Dokploy UI: http://72.61.166.168:3000 ⚠️ NEW (Dec 1, 2025)
 - ✅ All Docker containers (11)
-- ✅ PM2 processes (1)
+- ✅ PM2 processes (1 - handles 3 sync modules)
 - ✅ Database schema
 - ✅ File locations
 
@@ -65,11 +67,12 @@ qfield agent pls help with: firewall lockout recovery
 - ✅ User management (23 users)
 - ✅ Project management (15 projects)
 - ✅ Service troubleshooting
-- ✅ Sync operations (OES + Poles)
+- ✅ Sync operations (OES + Poles + Marketing) ✅ Updated Dec 1, 2025
 - ✅ Deployment procedures
 - ✅ Emergency recovery
 - ✅ Firewall configuration
 - ✅ SSL certificate monitoring
+- ✅ Dokploy platform management ⚠️ NEW (Dec 1, 2025)
 
 ### Common Issues
 - ✅ Login failures
@@ -366,6 +369,38 @@ After recovery, configure firewall properly.
 ```
 qfield agent pls help with: checking service status
 ```
+
+---
+
+## 🆕 December 1, 2025 Updates
+
+### Dokploy Integration
+- Dokploy deployment platform installed on port 3000
+- Traefik reverse proxy now handles ports 80/443
+- QFieldCloud routes through Traefik with SSL
+
+### Port Changes
+- **Sync modules moved from port 3000 → 8080**
+- OES Sync: http://72.61.166.168:8080/
+- Poles Sync: http://72.61.166.168:8080/poles
+- Marketing Sync: http://72.61.166.168:8080/marketing
+
+### Marketing Sync Module Added
+- New module for syncing marketing activations
+- Fetches from FibreFlow database
+- Auto-configures CRS and layer styling
+- Fully integrated with field data collection
+
+### Architecture Changes
+```
+Before: Port 3000 → Sync modules
+After:  Port 3000 → Dokploy UI
+        Port 8080 → Sync modules (OES + Poles + Marketing)
+```
+
+**All agent documentation updated to reflect these changes.**
+
+---
 
 **See what happens!**
 

@@ -43,20 +43,30 @@
    - Layer categorization (Planted, Surveyed, Unknown)
    - GeoJSON upload to QFieldCloud
 
-5. **Infrastructure Management**
+5. **Marketing Sync Module** ✅ NEW (Dec 1, 2025)
+   - Fetch marketing activations from FibreFlow database
+   - Upload to QFieldCloud projects
+   - Auto-configure CRS and layer styling
+   - Full integration with field data collection
+
+6. **Infrastructure Management**
    - VPS operations (srv1083126.hstgr.cloud)
    - PM2 process management
    - Firewall configuration (UFW)
    - SSL certificate monitoring
    - Emergency recovery procedures
+   - **Dokploy Platform** ✅ NEW (Dec 1, 2025)
+     * Deployment management at http://72.61.166.168:3000
+     * Traefik reverse proxy integration
+     * Port conflict resolution (sync modules moved 3000 → 8080)
 
-6. **Performance Optimization**
+7. **Performance Optimization**
    - Nginx gzip compression (70-90% bandwidth savings) ✅ ACTIVE since 2025-11-26
    - Nginx proxy caching (22%+ faster responses) ✅ ACTIVE since 2025-11-26
    - Performance monitoring and verification
    - Bandwidth optimization tracking
 
-7. **Deployment & Updates**
+8. **Deployment & Updates**
    - Code deployment (Python scripts, JavaScript server)
    - Theme updates (VF branding)
    - Configuration changes
@@ -76,22 +86,25 @@ VPS:
   provider: Hostinger
 
 URLs:
-  qfieldcloud: https://qfield.fibreflow.app
-  oes_sync: http://72.61.166.168:3000/
-  poles_sync: http://72.61.166.168:3000/poles
+  qfieldcloud: https://qfield.fibreflow.app (Custom Domain) or https://srv1083126.hstgr.cloud
+  oes_sync: http://72.61.166.168:8080/ ⚠️ PORT CHANGED from 3000 to 8080 (Dec 1, 2025)
+  poles_sync: http://72.61.166.168:8080/poles
+  marketing_sync: http://72.61.166.168:8080/marketing ✅ NEW MODULE (Dec 1, 2025)
+  dokploy_ui: http://72.61.166.168:3000 ⚠️ NEW - Deployment platform (Dec 1, 2025)
 
 Services:
   docker_containers: 11 (app, db, nginx, minio, workers, etc.)
-  pm2_processes: 1 (qfield-sync - handles OES + Poles)
+  pm2_processes: 1 (qfield-sync - handles OES + Poles + Marketing)
+  dokploy: Deployment platform with Traefik reverse proxy (NEW - Dec 1, 2025)
   nginx_optimizations:
     - gzip compression (ACTIVE - 70-90% bandwidth savings)
     - proxy caching (ACTIVE - /api/v1/status/ cached)
     - config: /opt/qfieldcloud/conf/nginx/config.d/
 
 Ports:
-  443: QFieldCloud HTTPS (with gzip + caching)
-  80: QFieldCloud HTTP (redirects to 443)
-  3000: OES + Poles Sync (integrated)
+  80, 443: Traefik (Dokploy) → Routes to QFieldCloud nginx (internal) ⚠️ CHANGED Dec 1
+  3000: Dokploy UI (deployment management) ⚠️ NEW Dec 1, 2025
+  8080: OES + Poles + Marketing Sync (integrated) ⚠️ CHANGED from 3000, Dec 1, 2025
   5433: PostgreSQL (external access)
 ```
 
@@ -134,12 +147,13 @@ Field Team: 18 additional users
 - Command: `sudo ufw disable`
 - Recovery guide: docs/deployment/EMERGENCY_RECOVERY.md
 
-**Issue 4: OES/Poles Sync Failure**
+**Issue 4: OES/Poles/Marketing Sync Failure** ⚠️ PORT: 8080 (Dec 1, 2025)
 - Check process running: `pm2 status`
 - Review script logs in PM2 output
 - Verify database connections
 - Check API tokens in .env file
 - Restart service if hung
+- Access UIs at: http://72.61.166.168:8080/ (OES), /poles, /marketing
 
 **Issue 5: Layer Not Visible in QField**
 - Query project_details JSONB field
@@ -263,17 +277,23 @@ Checking all services...
    - qfieldcloud-nginx-1: Up 3 weeks
    - All 11 containers: Running
 
+✅ Dokploy Platform:
+   - Traefik: Routing traffic on ports 80/443
+   - Dokploy UI: http://72.61.166.168:3000 (requires login)
+   - QFieldCloud: Routes through Traefik with SSL
+
 ✅ Nginx Optimizations:
    - gzip compression: ACTIVE ✅
    - Proxy caching: ACTIVE ✅ (cache hit rate: ~90%)
    - Bandwidth savings: 70-90%
    - Response time: 22% faster (cached)
 
-✅ Sync Modules (PM2):
+✅ Sync Modules (PM2) - PORT 8080:
    - qfield-sync: Online (3h uptime, PID 1956445)
-   - Handles: OES Sync + Poles Sync
-   - OES UI: http://72.61.166.168:3000/ ✅
-   - Poles UI: http://72.61.166.168:3000/poles ✅
+   - Handles: OES Sync + Poles Sync + Marketing Sync
+   - OES UI: http://72.61.166.168:8080/ ✅
+   - Poles UI: http://72.61.166.168:8080/poles ✅
+   - Marketing UI: http://72.61.166.168:8080/marketing ✅
    - Projects API: 16 projects loaded ✅
 
 ✅ API Health:
@@ -329,7 +349,8 @@ If still failing, check app version and server URL.
 To restart the sync services safely:
 
 Current Status:
-- qfield-sync (PM2): Online, handling OES + Poles Sync
+- qfield-sync (PM2): Online, handling OES + Poles + Marketing Sync
+- Port: 8080 ⚠️ (changed from 3000 on Dec 1, 2025)
 
 Safe Restart Procedure:
 
@@ -343,11 +364,11 @@ Safe Restart Procedure:
    pm2 status qfield-sync
 
 4. Check health:
-   curl http://localhost:3000/api/health
+   curl http://localhost:8080/api/health
 
 Expected Result:
 ✅ Service restarted with new PID
-✅ Both OES and Poles Sync operational
+✅ All three sync modules operational (OES + Poles + Marketing)
 ✅ Health endpoint responds with success
 
 ⚠️ Note: This will briefly interrupt active syncs.
@@ -383,12 +404,13 @@ Deployment Steps:
      root@72.61.166.168:/root/qfield-sync-ui/public/
 
 3. Verify deployment:
-   curl http://72.61.166.168:3000/ | grep "<title>"
-   curl http://72.61.166.168:3000/poles | grep "<title>"
+   curl http://72.61.166.168:8080/ | grep "<title>"  # PORT 8080 (Dec 1, 2025)
+   curl http://72.61.166.168:8080/poles | grep "<title>"
 
 4. Test in browser:
-   - http://72.61.166.168:3000/ (OES Sync)
-   - http://72.61.166.168:3000/poles (Poles Sync)
+   - http://72.61.166.168:8080/ (OES Sync)
+   - http://72.61.166.168:8080/poles (Poles Sync)
+   - http://72.61.166.168:8080/marketing (Marketing Sync)
 
 5. Commit changes to git:
    git add public/*.html
@@ -451,6 +473,7 @@ qfield agent pls help with: user login issue for JohanS
 qfield agent pls help with: restarting OES sync
 qfield agent pls help with: listing all active projects
 qfield agent pls help with: troubleshooting poles sync failure
+qfield agent pls help with: troubleshooting marketing sync failure
 qfield agent pls help with: emergency firewall recovery
 qfield agent pls help with: verifying backup status
 qfield agent pls help with: updating theme files
@@ -576,7 +599,7 @@ curl -s http://72.61.166.168:3000/api/health | jq
 # Expected: {"success":true,"service":"qfield-sync-integrated",...}
 
 # Check projects API
-curl -s http://72.61.166.168:3000/api/projects | jq 'length'
+curl -s http://72.61.166.168:8080/api/projects | jq 'length'
 # Expected: 16 (current count)
 ```
 
@@ -602,17 +625,18 @@ echo "4. PM2 Sync Service:"
 ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "pm2 status | grep qfield-sync"
 
 echo ""
-echo "5. OES/Poles Sync UIs:"
-curl -s -o /dev/null -w "OES UI: %{http_code}\n" http://72.61.166.168:3000/
-curl -s -o /dev/null -w "Poles UI: %{http_code}\n" http://72.61.166.168:3000/poles
+echo "5. OES/Poles/Marketing Sync UIs (PORT 8080):"
+curl -s -o /dev/null -w "OES UI: %{http_code}\n" http://72.61.166.168:8080/
+curl -s -o /dev/null -w "Poles UI: %{http_code}\n" http://72.61.166.168:8080/poles
+curl -s -o /dev/null -w "Marketing UI: %{http_code}\n" http://72.61.166.168:8080/marketing
 
 echo ""
 echo "6. API Health:"
 curl -s https://qfield.fibreflow.app/api/v1/status/ | jq -r '"Database: " + .database + " | Storage: " + .storage'
 
 echo ""
-echo "7. Sync Health:"
-curl -s http://72.61.166.168:3000/api/health | jq -r '.service + " v" + .version + " | " + (.modules | join(", "))'
+echo "7. Sync Health (PORT 8080):"
+curl -s http://72.61.166.168:8080/api/health | jq -r '.service + " v" + .version + " | " + (.modules | join(", "))'
 
 echo ""
 echo "=== Status Check Complete ==="

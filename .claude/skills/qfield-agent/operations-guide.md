@@ -29,8 +29,8 @@ curl https://qfield.fibreflow.app/api/v1/status/
 
 ### Check Specific Services
 ```bash
-# OES + Poles Sync
-curl http://72.61.166.168:3000/api/health
+# OES + Poles + Marketing Sync (PORT 8080 - changed Dec 1, 2025)
+curl http://72.61.166.168:8080/api/health
 
 # Database
 ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
@@ -93,8 +93,8 @@ EOF
 
 ### List Projects
 ```bash
-# Via API
-curl -s http://72.61.166.168:3000/api/projects | jq '.[] | {id, name}'
+# Via API (PORT 8080 - changed Dec 1, 2025)
+curl -s http://72.61.166.168:8080/api/projects | jq '.[] | {id, name}'
 
 # Via Database
 ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
@@ -115,9 +115,10 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
 
 ### Restart Services
 
-**OES + Poles Sync:**
+**OES + Poles + Marketing Sync (PORT 8080):**
 ```bash
 ssh -i ~/.ssh/qfield_vps root@72.61.166.168 "pm2 restart qfield-sync"
+# Service runs on port 8080 (changed from 3000 on Dec 1, 2025)
 ```
 
 **QFieldCloud (all containers):**
@@ -198,7 +199,7 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
 
 4. **Verify health:**
    ```bash
-   curl http://localhost:3000/api/health
+   curl http://localhost:8080/api/health
    ```
 
 ### Sync Failure
@@ -300,7 +301,7 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
 5. **Verify all services:**
    ```bash
    curl https://qfield.fibreflow.app/api/v1/status/
-   curl http://localhost:3000/api/health
+   curl http://localhost:8080/api/health  # PORT 8080 (changed Dec 1, 2025)
    ```
 
 ### Database Connection Failed
@@ -347,14 +348,15 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
 2. **Upload new files:**
    ```bash
    scp -i ~/.ssh/qfield_vps \
-     public/index.html public/poles.html \
+     public/index.html public/poles.html public/marketing.html \
      root@72.61.166.168:/root/qfield-sync-ui/public/
    ```
 
 3. **Verify (no restart needed for static files):**
    ```bash
-   curl http://72.61.166.168:3000/ | grep "<title>"
-   curl http://72.61.166.168:3000/poles | grep "<title>"
+   curl http://72.61.166.168:8080/ | grep "<title>"  # PORT 8080 (Dec 1, 2025)
+   curl http://72.61.166.168:8080/poles | grep "<title>"
+   curl http://72.61.166.168:8080/marketing | grep "<title>"  # NEW MODULE
    ```
 
 4. **Commit to git:**
@@ -420,7 +422,7 @@ ssh -i ~/.ssh/qfield_vps root@72.61.166.168 \
 4. **Verify:**
    ```bash
    pm2 logs qfield-sync --lines 20
-   curl http://localhost:3000/api/health
+   curl http://localhost:8080/api/health  # PORT 8080 (changed Dec 1, 2025)
    ```
 
 ---

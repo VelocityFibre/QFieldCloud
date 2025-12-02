@@ -64,7 +64,7 @@ qfield agent pls help with: checking project [name] status
 
 **Service not responding:**
 ```
-qfield agent pls help with: service not responding on port 3000
+qfield agent pls help with: service not responding on port 8080
 ```
 
 **Sync failure:**
@@ -109,9 +109,11 @@ qfield agent pls help with: updating .env configuration
 - **OS:** Ubuntu 24.04 LTS
 
 ### URLs
-- **QFieldCloud:** https://qfield.fibreflow.app
-- **OES Sync:** http://72.61.166.168:3000/
-- **Poles Sync:** http://72.61.166.168:3000/poles
+- **QFieldCloud:** https://qfield.fibreflow.app (or https://srv1083126.hstgr.cloud)
+- **OES Sync:** http://72.61.166.168:8080/ ⚠️ PORT CHANGED (Dec 1, 2025)
+- **Poles Sync:** http://72.61.166.168:8080/poles
+- **Marketing Sync:** http://72.61.166.168:8080/marketing ✅ NEW (Dec 1, 2025)
+- **Dokploy UI:** http://72.61.166.168:3000 ⚠️ NEW (Dec 1, 2025)
 
 ### SSH Access
 ```bash
@@ -135,7 +137,7 @@ curl https://qfield.fibreflow.app/api/v1/status/
 
 ### Check Sync Services
 ```bash
-curl http://72.61.166.168:3000/api/health
+curl http://72.61.166.168:8080/api/health  # PORT 8080 (changed Dec 1, 2025)
 ```
 
 ### Check PM2
